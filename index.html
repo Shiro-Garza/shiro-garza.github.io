@@ -1,1057 +1,1010 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Barcode Ops — Scanner & Inventory Tracker</title>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            navy: {
-              950: '#071426',
-              900: '#0b1f3a',
-              800: '#102a4f',
-              700: '#183b6b',
-            },
-            afblue: '#00308F',
-            aforange: '#F15A24',
-            afamber: '#ffb020',
-          }
-        }
-      }
-    };
-  </script>
-  <!-- html5-qrcode for Live Camera Scanning -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Barcode Ops — Inventory &amp; Scanner</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <!-- JsBarcode for Barcode Generation -->
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
+    :root {
+      --bg: #0b1f3a;
+      --bg-deep: #071528;
+      --card: #12294a;
+      --card-border: #23416e;
+      --primary: #00308f;
+      --accent: #f15a24;
+      --gold: #ffb020;
+      --text: #f3f6fa;
+      --muted: #9eb3d1;
+      --ok: #2ecc71;
+      --err: #ff5c5c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      background: radial-gradient(circle at top right, #102a4f 0%, #0b1f3a 40%, #071426 100%);
-      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg) 100%);
+      color: var(--text);
       min-height: 100vh;
+      padding-bottom: 3rem;
     }
-    /* Visual scan flash feedback */
-    @keyframes scanFlashSuccess {
-      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.75); }
-      50% { box-shadow: 0 0 0 18px rgba(16, 185, 129, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+
+    header {
+      background: rgba(7, 21, 40, 0.92);
+      border-bottom: 2px solid var(--accent);
+      padding: 0.9rem 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
     }
-    @keyframes scanFlashWarn {
-      0% { box-shadow: 0 0 0 0 rgba(255, 176, 32, 0.85); }
-      50% { box-shadow: 0 0 0 18px rgba(255, 176, 32, 0); }
-      100% { box-shadow: 0 0 0 0 rgba(255, 176, 32, 0); }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
     }
-    .flash-success {
-      animation: scanFlashSuccess 0.55s ease-out;
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #fff;
+      font-size: 0.95rem;
+      letter-spacing: 0.5px;
     }
-    .flash-warn {
-      animation: scanFlashWarn 0.55s ease-out;
+
+    .brand h1 { font-size: 1.1rem; font-weight: 700; }
+    .brand p { font-size: 0.75rem; color: var(--muted); }
+
+    nav {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
     }
-    /* Clean override for html5-qrcode container */
-    #reader {
-      border: none !important;
-      background: #071426;
-      border-radius: 0.75rem;
+
+    .tab-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--card-border);
+      padding: 0.45rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    main {
+      max-width: 960px;
+      margin: 1rem auto;
+      padding: 0 0.9rem;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      margin-bottom: 0.75rem;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .mode-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .mode-btn {
+      background: var(--bg-deep);
+      color: var(--muted);
+      border: 1px solid var(--card-border);
+      padding: 0.6rem 0.5rem;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .mode-btn.active[data-mode="IN"] { background: #1c5f3b; color: #fff; border-color: var(--ok); }
+    .mode-btn.active[data-mode="OUT"] { background: #6b2424; color: #fff; border-color: var(--err); }
+    .mode-btn.active[data-mode="LOOKUP"] { background: var(--primary); color: #fff; border-color: #4f86f7; }
+
+    .row {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    input, select, button {
+      font: inherit;
+    }
+
+    input, select {
+      background: var(--bg-deep);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 0.55rem 0.7rem;
+      font-size: 0.95rem;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .grow { flex: 1 1 200px; min-width: 0; }
+
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .btn.secondary {
+      background: var(--bg-deep);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+    }
+
+    .btn.danger {
+      background: #8f2222;
+      color: #fff;
+    }
+
+    #reader-wrap {
+      background: #000;
+      border-radius: 12px;
       overflow: hidden;
+      border: 2px solid var(--card-border);
+      margin-bottom: 0.75rem;
+      min-height: 220px;
+      display: grid;
+      place-items: center;
     }
-    #reader video {
-      border-radius: 0.75rem;
-      object-fit: cover;
+
+    #reader { width: 100%; }
+
+    .status-box {
+      padding: 0.65rem 0.8rem;
+      border-radius: 8px;
+      background: var(--bg-deep);
+      border: 1px solid var(--card-border);
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+      word-break: break-word;
     }
-    /* Print styling for Barcode Generator */
-    @media print {
-      body * { visibility: hidden; }
-      #printable-label, #printable-label * { visibility: visible; }
-      #printable-label {
-        position: fixed;
-        inset: 0;
-        display: flex !important;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        background: #ffffff !important;
-        color: #000000 !important;
-      }
+
+    .status-box.ok { border-color: var(--ok); color: #b8f5d1; }
+    .status-box.err { border-color: var(--err); color: #ffc1c1; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.5rem;
+      border-bottom: 1px solid var(--card-border);
+      vertical-align: top;
+    }
+
+    th { color: var(--gold); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .table-wrap { overflow-x: auto; }
+
+    .pill {
+      display: inline-block;
+      background: var(--bg-deep);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 0.15rem 0.5rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.2rem;
+      margin-right: 0.2rem;
+    }
+
+    .svg-preview {
+      background: #fff;
+      padding: 1rem;
+      border-radius: 10px;
+      text-align: center;
+      margin: 0.75rem 0;
+      overflow-x: auto;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 1.1rem;
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .modal h3 { color: var(--gold); margin-bottom: 0.75rem; }
+
+    .field { margin-bottom: 0.7rem; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .field input { width: 100%; }
+
+    .quick-tests {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .quick-tests button {
+      background: var(--bg-deep);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      padding: 0.3rem 0.55rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.78rem;
     }
   </style>
 </head>
-<body class="font-sans antialiased selection:bg-aforange/40 selection:text-white">
-  <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-30 border-b border-white/10 bg-navy-950/85 backdrop-blur-md">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-      <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-afblue to-aforange shadow-lg shadow-aforange/20">
-          <!-- Barcode SVG Icon -->
-          <svg class="h-6 w-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div>
-          <h1 class="text-lg font-extrabold tracking-tight text-white sm:text-xl">BARCODE <span class="text-aforange">OPS</span></h1>
-          <p class="text-[11px] font-medium uppercase tracking-widest text-slate-400">Scanner &amp; Inventory Control</p>
-        </div>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">BO</div>
+      <div>
+        <h1>Barcode Ops</h1>
+        <p>Inventory Scanner &amp; Label Generator</p>
       </div>
-
-      <!-- Navigation Tabs -->
-      <nav class="flex flex-wrap items-center gap-1.5 rounded-xl bg-navy-900/90 p-1 ring-1 ring-white/10">
-        <button data-tab="scanner" class="tab-btn rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm bg-afblue text-white shadow">
-          Scanner
-        </button>
-        <button data-tab="inventory" class="tab-btn rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white sm:text-sm">
-          Inventory <span id="nav-inv-count" class="ml-1 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px]">0</span>
-        </button>
-        <button data-tab="history" class="tab-btn rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white sm:text-sm">
-          History
-        </button>
-        <button data-tab="generator" class="tab-btn rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white sm:text-sm">
-          Generator
-        </button>
-      </nav>
     </div>
+    <nav>
+      <button class="tab-btn active" data-tab="scan">Scanner</button>
+      <button class="tab-btn" data-tab="inventory">Inventory</button>
+      <button class="tab-btn" data-tab="history">History</button>
+      <button class="tab-btn" data-tab="generator">Generator</button>
+    </nav>
   </header>
 
-  <!-- Toast / Status Banner Container -->
-  <div id="toast-container" class="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col gap-2 sm:bottom-6 sm:right-6"></div>
-
-  <!-- Main Content -->
-  <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-
-    <!-- KPI Summary Strip -->
-    <section class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-      <div class="rounded-2xl border border-white/10 bg-navy-900/70 p-4 shadow-lg backdrop-blur">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total SKUs</p>
-        <p id="kpi-skus" class="mt-1 font-mono text-2xl font-bold text-white">0</p>
-      </div>
-      <div class="rounded-2xl border border-white/10 bg-navy-900/70 p-4 shadow-lg backdrop-blur">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Units</p>
-        <p id="kpi-units" class="mt-1 font-mono text-2xl font-bold text-sky-400">0</p>
-      </div>
-      <div class="rounded-2xl border border-white/10 bg-navy-900/70 p-4 shadow-lg backdrop-blur">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Low Stock Alerts</p>
-        <p id="kpi-low" class="mt-1 font-mono text-2xl font-bold text-afamber">0</p>
-      </div>
-      <div class="rounded-2xl border border-white/10 bg-navy-900/70 p-4 shadow-lg backdrop-blur">
-        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Scans</p>
-        <p id="kpi-scans" class="mt-1 font-mono text-2xl font-bold text-aforange">0</p>
-      </div>
-    </section>
-
-    <!-- ===================== TAB 1: SCANNER ===================== -->
-    <section id="tab-scanner" class="tab-panel space-y-6">
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-
-        <!-- Left Column: Live Camera Scanner -->
-        <div id="scanner-card" class="lg:col-span-6 rounded-2xl border border-white/10 bg-navy-900/80 p-5 shadow-xl">
-          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base font-bold text-white">Live Camera Scanner</h2>
-              <p class="text-xs text-slate-400">Supports Code 128, UPC-A, EAN-13, Code 39 &amp; QR</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button id="btn-sound-toggle" type="button" class="rounded-lg border border-white/10 bg-navy-950 px-2.5 py-2 text-xs font-semibold text-slate-300 transition hover:text-white" title="Toggle Audio Beep">
-                🔊 Beep ON
-              </button>
-              <button id="btn-camera-toggle" type="button" class="rounded-lg bg-aforange px-4 py-2 text-xs font-bold text-white shadow-lg shadow-aforange/25 transition hover:brightness-110">
-                Start Camera
-              </button>
-            </div>
-          </div>
-
-          <!-- Camera selector dropdown -->
-          <div class="mb-3 flex items-center gap-2">
-            <label for="camera-select" class="text-xs font-semibold text-slate-400">Camera:</label>
-            <select id="camera-select" class="w-full rounded-lg border border-white/10 bg-navy-950 px-3 py-2 text-xs text-slate-200 focus:border-afamber focus:outline-none">
-              <option value="">Click "Start Camera" or detect devices...</option>
-            </select>
-          </div>
-
-          <!-- Video Viewport -->
-          <div class="relative overflow-hidden rounded-xl border border-white/10 bg-navy-950">
-            <div id="reader" class="w-full min-h-[260px]"></div>
-            <div id="camera-placeholder" class="flex h-[260px] flex-col items-center justify-center gap-2 px-6 text-center text-slate-400">
-              <svg class="h-12 w-12 text-afblue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2" stroke-linecap="round"/>
-                <path d="M7 12h10" stroke-linecap="round"/>
-              </svg>
-              <p class="text-sm font-medium text-slate-300">Camera is idle</p>
-              <p class="text-xs text-slate-500">Tap <strong class="text-aforange">Start Camera</strong> to begin live scanning, or use a USB/Bluetooth HID scanner on the right.</p>
-            </div>
-          </div>
-          <p class="mt-3 text-[11px] text-slate-400">Tip: Live camera requires <span class="font-mono text-slate-300">https://</span> or <span class="font-mono text-slate-300">localhost</span> and browser camera permission. Duplicate scans are debounced for 1.5s.</p>
+  <main>
+    <!-- SCANNER TAB -->
+    <section id="tab-scan" class="tab-panel active">
+      <div class="card">
+        <h2>Scan Mode</h2>
+        <div class="mode-group">
+          <button class="mode-btn active" data-mode="LOOKUP">LOOKUP</button>
+          <button class="mode-btn" data-mode="IN">+ IN</button>
+          <button class="mode-btn" data-mode="OUT">- OUT</button>
         </div>
 
-        <!-- Right Column: USB HID / Manual Entry & Mode Selector -->
-        <div class="lg:col-span-6 flex flex-col gap-6">
-          <!-- Mode Selector + Input Card -->
-          <div class="rounded-2xl border border-white/10 bg-navy-900/80 p-5 shadow-xl">
-            <h2 class="mb-3 text-base font-bold text-white">Action Mode</h2>
-            <div class="grid grid-cols-3 gap-2.5">
-              <button type="button" data-mode="IN" class="mode-btn flex flex-col items-center justify-center gap-1 rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3 py-3 text-sm font-bold text-emerald-300 transition">
-                <span>IN</span>
-                <span class="font-mono text-xs font-semibold opacity-90">+1 Stock</span>
-              </button>
-              <button type="button" data-mode="OUT" class="mode-btn flex flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-navy-950/60 px-3 py-3 text-sm font-bold text-slate-300 transition hover:border-aforange/50 hover:text-aforange">
-                <span>OUT</span>
-                <span class="font-mono text-xs font-semibold opacity-80">-1 Stock</span>
-              </button>
-              <button type="button" data-mode="LOOKUP" class="mode-btn flex flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-navy-950/60 px-3 py-3 text-sm font-bold text-slate-300 transition hover:border-sky-400/50 hover:text-sky-300">
-                <span>LOOKUP</span>
-                <span class="font-mono text-xs font-semibold opacity-80">View / Edit</span>
-              </button>
-            </div>
+        <div class="row">
+          <select id="cameraSelect" class="grow" aria-label="Camera selection">
+            <option value="">Detecting cameras...</option>
+          </select>
+          <button id="startCamBtn" class="btn">Start Camera</button>
+          <button id="stopCamBtn" class="btn secondary" disabled>Stop</button>
+        </div>
 
-            <form id="manual-scan-form" class="mt-5">
-              <label for="barcode-input" class="mb-1.5 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-slate-400">
-                <span>USB HID / Keyboard-Wedge &amp; Manual Entry</span>
-                <span class="rounded bg-afblue/40 px-1.5 py-0.5 font-mono text-[10px] text-sky-300">AUTO-FOCUS</span>
-              </label>
-              <div class="flex flex-col gap-2 sm:flex-row">
-                <input
-                  id="barcode-input"
-                  type="text"
-                  autocomplete="off"
-                  placeholder="Scan barcode or type ID, then press Enter..."
-                  class="w-full rounded-xl border border-white/15 bg-navy-950 px-4 py-3 font-mono text-sm text-white placeholder-slate-500 focus:border-aforange focus:outline-none focus:ring-2 focus:ring-aforange/30"
-                />
-                <button type="submit" class="shrink-0 rounded-xl bg-afblue px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-blue-700">
-                  Submit
-                </button>
-              </div>
-              <div class="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-                <span>Quick test:</span>
-                <button type="button" data-sample="012345678905" class="sample-chip rounded-md border border-white/10 bg-navy-950 px-2 py-1 font-mono text-slate-300 hover:border-afamber hover:text-afamber">012345678905</button>
-                <button type="button" data-sample="AF-10042" class="sample-chip rounded-md border border-white/10 bg-navy-950 px-2 py-1 font-mono text-slate-300 hover:border-afamber hover:text-afamber">AF-10042</button>
-                <button type="button" data-sample="NEW-9901" class="sample-chip rounded-md border border-white/10 bg-navy-950 px-2 py-1 font-mono text-slate-300 hover:border-aforange hover:text-aforange">NEW-9901 (Unknown)</button>
-              </div>
-            </form>
-          </div>
+        <div id="reader-wrap">
+          <div id="reader"></div>
+        </div>
 
-          <!-- Last Scanned Result Card -->
-          <div id="last-scan-card" class="flex-1 rounded-2xl border border-white/10 bg-navy-900/80 p-5 shadow-xl">
-            <div class="mb-3 flex items-center justify-between">
-              <h2 class="text-base font-bold text-white">Last Scan Result</h2>
-              <span id="last-scan-badge" class="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-slate-300">WAITING</span>
-            </div>
-            <div id="last-scan-body" class="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-navy-950/60 p-6 text-center text-sm text-slate-400">
-              Scan an item to see its details, bin location, and updated stock count.
-            </div>
-          </div>
+        <div id="scanStatus" class="status-box">
+          Ready. Tap <strong>Start Camera</strong> or scan with a USB HID scanner / manual entry below.
+        </div>
+
+        <form id="manualForm" class="row">
+          <input id="manualCode" class="grow" type="text" placeholder="Scan or type barcode (e.g., 8415-01-580-1341)" autocomplete="off" />
+          <button type="submit" class="btn">Submit</button>
+        </form>
+
+        <div class="quick-tests">
+          <span>Quick test:</span>
+          <button type="button" data-test="8415-01-580-1341">NSN 8415-01-580-1341</button>
+          <button type="button" data-test="718020551319">UPC 718020551319</button>
+          <button type="button" data-test="012345678905">Unknown UPC</button>
         </div>
       </div>
     </section>
 
-    <!-- ===================== TAB 2: INVENTORY ===================== -->
-    <section id="tab-inventory" class="tab-panel hidden space-y-5">
-      <div class="rounded-2xl border border-white/10 bg-navy-900/80 p-5 shadow-xl">
-        <div class="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div>
-            <h2 class="text-lg font-bold text-white">Inventory Database</h2>
-            <p class="text-xs text-slate-400">Stored locally in your browser (<span class="font-mono">localStorage</span>).</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <input id="inv-search" type="text" placeholder="Search name, SKU, barcode, bin..." class="w-full rounded-lg border border-white/10 bg-navy-950 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-afamber focus:outline-none sm:w-64" />
-            <button id="btn-add-item-open" type="button" class="rounded-lg bg-aforange px-3.5 py-2 text-xs font-bold text-white transition hover:brightness-110">+ Add Item</button>
-            <button id="btn-export-csv" type="button" class="rounded-lg border border-white/15 bg-navy-950 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/10">Export CSV</button>
-          </div>
+    <!-- INVENTORY TAB -->
+    <section id="tab-inventory" class="tab-panel">
+      <div class="card">
+        <h2>
+          <span>Inventory (<span id="itemCount">0</span>)</span>
+          <span style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+            <button id="addItemBtn" class="btn" type="button">+ Add Item</button>
+            <button id="exportCsvBtn" class="btn secondary" type="button">Export CSV</button>
+            <label class="btn secondary" style="cursor:pointer;">
+              Import CSV
+              <input id="importCsvInput" type="file" accept=".csv" style="display:none;" />
+            </label>
+          </span>
+        </h2>
+        <div class="row">
+          <input id="searchInput" class="grow" type="text" placeholder="Filter by barcode, alias, name, or location..." />
         </div>
-
-        <div class="overflow-x-auto rounded-xl border border-white/10">
-          <table class="w-full text-left text-xs sm:text-sm">
-            <thead class="bg-navy-950 text-[11px] uppercase tracking-wider text-slate-400">
+        <div class="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <th class="px-4 py-3">Barcode</th>
-                <th class="px-4 py-3">Item Name</th>
-                <th class="px-4 py-3">SKU</th>
-                <th class="px-4 py-3">Bin</th>
-                <th class="px-4 py-3 text-right">Qty</th>
-                <th class="px-4 py-3 text-right">Min</th>
-                <th class="px-4 py-3 text-center">Actions</th>
+                <th>Barcode / Aliases</th>
+                <th>Item Name</th>
+                <th>Location</th>
+                <th>Qty</th>
+                <th>Actions</th>
               </tr>
             </thead>
-            <tbody id="inventory-tbody" class="divide-y divide-white/5 bg-navy-900/40"></tbody>
+            <tbody id="inventoryBody"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- ===================== TAB 3: HISTORY ===================== -->
-    <section id="tab-history" class="tab-panel hidden space-y-5">
-      <div class="rounded-2xl border border-white/10 bg-navy-900/80 p-5 shadow-xl">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-bold text-white">Movement History Log</h2>
-            <p class="text-xs text-slate-400">Every IN, OUT, and ADJUST event is recorded with a timestamp.</p>
-          </div>
-          <button id="btn-clear-history" type="button" class="rounded-lg border border-red-500/40 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-500/20">
-            Clear History
-          </button>
-        </div>
-
-        <div class="overflow-x-auto rounded-xl border border-white/10">
-          <table class="w-full text-left text-xs sm:text-sm">
-            <thead class="bg-navy-950 text-[11px] uppercase tracking-wider text-slate-400">
+    <!-- HISTORY TAB -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <h2>
+          <span>Movement Log</span>
+          <button id="clearHistoryBtn" class="btn secondary" type="button">Clear Log</button>
+        </h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <th class="px-4 py-3">Timestamp</th>
-                <th class="px-4 py-3">Barcode</th>
-                <th class="px-4 py-3">Item Name</th>
-                <th class="px-4 py-3">Mode</th>
-                <th class="px-4 py-3 text-right">Delta</th>
+                <th>Time</th>
+                <th>Action</th>
+                <th>Code</th>
+                <th>Item</th>
+                <th>Delta</th>
               </tr>
             </thead>
-            <tbody id="history-tbody" class="divide-y divide-white/5 bg-navy-900/40"></tbody>
+            <tbody id="historyBody"></tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- ===================== TAB 4: BARCODE GENERATOR ===================== -->
-    <section id="tab-generator" class="tab-panel hidden space-y-6">
-      <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <!-- Controls -->
-        <div class="lg:col-span-5 rounded-2xl border border-white/10 bg-navy-900/80 p-5 shadow-xl space-y-4">
-          <div>
-            <h2 class="text-lg font-bold text-white">Barcode Generator</h2>
-            <p class="text-xs text-slate-400">Generate, download SVG/PNG, or print labels using <span class="font-mono">JsBarcode</span>.</p>
-          </div>
-
-          <div>
-            <label for="gen-format" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-400">Format</label>
-            <select id="gen-format" class="w-full rounded-xl border border-white/10 bg-navy-950 px-3 py-2.5 text-sm text-white focus:border-aforange focus:outline-none">
-              <option value="CODE128">Code 128 (Alphanumeric — recommended for internal SKUs)</option>
-              <option value="UPC">UPC-A (12 digits, or 11 + auto check digit)</option>
-              <option value="EAN13">EAN-13 (13 digits, or 12 + auto check digit)</option>
-              <option value="CODE39">Code 39 (Uppercase A-Z, 0-9, -.$/+%)</option>
-            </select>
-          </div>
-
-          <div>
-            <label for="gen-value" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-400">Barcode Value</label>
-            <input id="gen-value" type="text" value="AF-10042" class="w-full rounded-xl border border-white/10 bg-navy-950 px-3 py-2.5 font-mono text-sm text-white focus:border-aforange focus:outline-none" />
-          </div>
-
-          <div>
-            <label for="gen-caption" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-400">Optional Label Caption</label>
-            <input id="gen-caption" type="text" value="Tactical Headlamp — Bin A-02" class="w-full rounded-xl border border-white/10 bg-navy-950 px-3 py-2.5 text-sm text-white focus:border-aforange focus:outline-none" />
-          </div>
-
-          <div class="flex flex-wrap gap-2 pt-2">
-            <button id="btn-gen-render" type="button" class="flex-1 rounded-xl bg-afblue px-4 py-2.5 text-sm font-bold text-white transition hover:bg-blue-700">Generate</button>
-            <button id="btn-gen-png" type="button" class="rounded-xl bg-aforange px-4 py-2.5 text-sm font-bold text-white transition hover:brightness-110">Download PNG</button>
-            <button id="btn-gen-svg" type="button" class="rounded-xl border border-white/15 bg-navy-950 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10">SVG</button>
-            <button id="btn-gen-print" type="button" class="rounded-xl border border-white/15 bg-navy-950 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10">Print</button>
-          </div>
-
-          <p id="gen-error" class="hidden rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300"></p>
+    <!-- GENERATOR TAB -->
+    <section id="tab-generator" class="tab-panel">
+      <div class="card">
+        <h2>Barcode Label Generator</h2>
+        <div class="row">
+          <input id="genValue" class="grow" type="text" value="8415-01-580-1341" placeholder="Enter SKU, NSN, or UPC" />
+          <select id="genFormat">
+            <option value="CODE128">Code 128</option>
+            <option value="CODE39">Code 39</option>
+            <option value="UPC">UPC-A</option>
+            <option value="EAN13">EAN-13</option>
+          </select>
+          <button id="genBtn" class="btn" type="button">Generate</button>
         </div>
-
-        <!-- Preview -->
-        <div class="lg:col-span-7 flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-navy-900/80 p-6 shadow-xl">
-          <p class="mb-4 text-xs font-semibold uppercase tracking-widest text-slate-400">Live Label Preview</p>
-          <div id="printable-label" class="flex w-full max-w-md flex-col items-center justify-center rounded-2xl bg-white p-6 text-slate-900 shadow-2xl">
-            <p id="gen-preview-caption" class="mb-2 text-center text-sm font-bold tracking-tight text-slate-800">Tactical Headlamp — Bin A-02</p>
-            <svg id="barcode-svg" class="max-w-full"></svg>
-          </div>
-          <p class="mt-4 text-center text-xs text-slate-400">Always keep a clear white margin (quiet zone) around the bars when printing.</p>
+        <div class="svg-preview">
+          <svg id="barcodeSvg"></svg>
         </div>
+        <button id="downloadSvgBtn" class="btn secondary" type="button">Download SVG</button>
       </div>
     </section>
   </main>
 
-  <!-- Quick-Add / Edit Item Modal -->
-  <div id="item-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-    <div class="w-full max-w-md rounded-2xl border border-white/15 bg-navy-900 p-6 shadow-2xl">
-      <div class="mb-4 flex items-center justify-between">
-        <h3 id="modal-title" class="text-lg font-bold text-white">Register New Item</h3>
-        <button id="btn-modal-close" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white">✕</button>
-      </div>
-      <form id="item-modal-form" class="space-y-3.5">
-        <div>
-          <label for="m-barcode" class="mb-1 block text-xs font-semibold text-slate-400">Barcode *</label>
-          <input id="m-barcode" required type="text" class="w-full rounded-lg border border-white/15 bg-navy-950 px-3 py-2 font-mono text-sm text-white focus:border-aforange focus:outline-none" />
+  <!-- QUICK ADD / EDIT MODAL -->
+  <div id="itemModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="modalTitle">Add Item</h3>
+      <form id="itemForm">
+        <div class="field">
+          <label for="fBarcode">Primary Barcode (SKU / NSN / UPC)</label>
+          <input id="fBarcode" type="text" required />
         </div>
-        <div>
-          <label for="m-name" class="mb-1 block text-xs font-semibold text-slate-400">Item Name *</label>
-          <input id="m-name" required type="text" placeholder="e.g., AA Lithium Batteries (8-pack)" class="w-full rounded-lg border border-white/15 bg-navy-950 px-3 py-2 text-sm text-white focus:border-aforange focus:outline-none" />
+        <div class="field">
+          <label for="fAliases">Alias Barcodes (comma-separated, optional)</label>
+          <input id="fAliases" type="text" placeholder="e.g., 718020551319" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="m-sku" class="mb-1 block text-xs font-semibold text-slate-400">SKU</label>
-            <input id="m-sku" type="text" placeholder="SKU-100" class="w-full rounded-lg border border-white/15 bg-navy-950 px-3 py-2 font-mono text-sm text-white focus:border-aforange focus:outline-none" />
-          </div>
-          <div>
-            <label for="m-location" class="mb-1 block text-xs font-semibold text-slate-400">Location / Bin</label>
-            <input id="m-location" type="text" placeholder="Bin A-01" class="w-full rounded-lg border border-white/15 bg-navy-950 px-3 py-2 text-sm text-white focus:border-aforange focus:outline-none" />
-          </div>
+        <div class="field">
+          <label for="fName">Item Name</label>
+          <input id="fName" type="text" required placeholder="e.g., OCP Coat — Medium Regular" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label for="m-qty" class="mb-1 block text-xs font-semibold text-slate-400">Quantity</label>
-            <input id="m-qty" type="number" min="0" value="1" class="w-full rounded-lg border border-white/15 bg-navy-950 px-3 py-2 font-mono text-sm text-white focus:border-aforange focus:outline-none" />
-          </div>
-          <div>
-            <label for="m-min" class="mb-1 block text-xs font-semibold text-slate-400">Min Threshold</label>
-            <input id="m-min" type="number" min="0" value="5" class="w-full rounded-lg border border-white/15 bg-navy-950 px-3 py-2 font-mono text-sm text-white focus:border-aforange focus:outline-none" />
-          </div>
+        <div class="field">
+          <label for="fLocation">Location / Bin</label>
+          <input id="fLocation" type="text" placeholder="e.g., A1-BIN-03" />
         </div>
-        <div class="flex justify-end gap-2 pt-3">
-          <button id="btn-modal-cancel" type="button" class="rounded-lg border border-white/10 bg-navy-950 px-4 py-2 text-xs font-semibold text-slate-300 hover:bg-white/10">Cancel</button>
-          <button type="submit" class="rounded-lg bg-aforange px-5 py-2 text-xs font-bold text-white hover:brightness-110">Save Item</button>
+        <div class="field">
+          <label for="fQty">Quantity</label>
+          <input id="fQty" type="number" min="0" value="1" required />
+        </div>
+        <div class="row" style="justify-content:flex-end; margin-top:1rem; margin-bottom:0;">
+          <button id="cancelModalBtn" class="btn secondary" type="button">Cancel</button>
+          <button class="btn" type="submit">Save Item</button>
         </div>
       </form>
     </div>
   </div>
 
   <script>
-    (() => {
-      // Storage keys
-      const STORAGE_INV_KEY = 'barcode_ops_inventory_v1';
-      const STORAGE_HIST_KEY = 'barcode_ops_history_v1';
-      // Default sample inventory (includes NSN 8415-01-580-1341 with UPC alias 718020551319)
-      const DEFAULT_INVENTORY = [
-        { barcode: '012345678905', aliases: [], name: 'AA Lithium Batteries (8-pk)', sku: 'BAT-AA-8', location: 'Bin A-01', qty: 18, min: 6 },
-        { barcode: '8415-01-580-1341', aliases: ['718020551319', '8415015801341'], name: 'Uniform Coat (Medium-Regular)', sku: 'NSN-8415', location: 'Rack U-02', qty: 6, min: 3 },
-        { barcode: 'AF-10042', aliases: [], name: 'Tactical LED Headlamp', sku: 'LGT-HL-42', location: 'Bin A-02', qty: 4, min: 5 },
-        { barcode: 'AF-20410', aliases: [], name: 'USB-C Rugged Cable (2m)', sku: 'CBL-USBC-2', location: 'Bin B-04', qty: 12, min: 5 },
-        { barcode: '036000291452', aliases: [], name: 'Thermal Label Roll (4x6)', sku: 'LBL-4X6-R', location: 'Shelf C-1', qty: 3, min: 4 },
-        { barcode: 'CODE39-77', aliases: [], name: 'Nitrile Gloves (Box/100)', sku: 'PPE-GLV-M', location: 'Bin D-02', qty: 9, min: 3 }
-      ];
+    const STORAGE_ITEMS = "barcodeOps_items_v2";
+    const STORAGE_LOGS = "barcodeOps_logs_v2";
 
-      // App State
-      let inventory = loadJSON(STORAGE_INV_KEY, DEFAULT_INVENTORY);
-      let history = loadJSON(STORAGE_HIST_KEY, []);
-      let currentMode = 'IN'; // IN | OUT | LOOKUP
-      let soundEnabled = true;
-      let html5QrCode = null;
-      let isCameraRunning = false;
-      let lastDecodedText = '';
-      let lastDecodedTime = 0;
-      let editingOriginalBarcode = null;
+    const DEFAULT_ITEMS = [
+      {
+        barcode: "8415-01-580-1341",
+        aliases: ["718020551319"],
+        name: "MEDIUM-REGULAR Uniform Item",
+        location: "SHELF-A1",
+        qty: 5
+      }
+    ];
 
-      // DOM References
-      const barcodeInput = document.getElementById('barcode-input');
-      const scannerCard = document.getElementById('scanner-card');
-      const lastScanBadge = document.getElementById('last-scan-badge');
-      const lastScanBody = document.getElementById('last-scan-body');
-      const cameraSelect = document.getElementById('camera-select');
-      const btnCameraToggle = document.getElementById('btn-camera-toggle');
-      const cameraPlaceholder = document.getElementById('camera-placeholder');
-      const btnSoundToggle = document.getElementById('btn-sound-toggle');
+    let items = loadJson(STORAGE_ITEMS, DEFAULT_ITEMS);
+    let logs = loadJson(STORAGE_LOGS, []);
+    let scanMode = "LOOKUP";
+    let editingOriginalBarcode = null;
 
-      // Utility: safe JSON load/save
-      function loadJSON(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          return raw ? JSON.parse(raw) : fallback;
-        } catch {
-          return fallback;
+    let html5QrCode = null;
+    let isScanning = false;
+    let lastScanText = "";
+    let lastScanTime = 0;
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_ITEMS, JSON.stringify(items));
+      localStorage.setItem(STORAGE_LOGS, JSON.stringify(logs.slice(0, 200)));
+    }
+
+    function normalizeCode(code) {
+      return String(code || "")
+        .trim()
+        .toUpperCase()
+        .replace(/[-\s]/g, "");
+    }
+
+    function findItemByCode(rawCode) {
+      const target = normalizeCode(rawCode);
+      if (!target) return null;
+      return items.find((item) => {
+        if (normalizeCode(item.barcode) === target) return true;
+        return (item.aliases || []).some((a) => normalizeCode(a) === target);
+      }) || null;
+    }
+
+    function setStatus(msg, type = "") {
+      const el = document.getElementById("scanStatus");
+      el.className = "status-box" + (type ? " " + type : "");
+      el.innerHTML = msg;
+    }
+
+    // ---- Camera scoring & selection (iOS Safari fix) ----
+    function scoreRearCamera(device) {
+      const label = (device.label || "").toLowerCase();
+      if (/front|user|facetime|selfie|truedepth/.test(label)) return -100;
+      let score = 0;
+      if (/back|rear|environment/.test(label)) score += 50;
+      if (/dual wide/.test(label)) score += 25;
+      else if (/\bwide\b/.test(label) && !/ultra/.test(label)) score += 20;
+      else if (/^back camera$/i.test(device.label?.trim() || "")) score += 30;
+      if (/triple/.test(label)) score += 10;
+      if (/ultra|telephoto|macro/.test(label)) score -= 15;
+      return score;
+    }
+
+    async function refreshCameras(preferredId = "") {
+      const select = document.getElementById("cameraSelect");
+      try {
+        const devices = await Html5Qrcode.getCameras();
+        if (!devices || devices.length === 0) {
+          select.innerHTML = `<option value="">No cameras found</option>`;
+          return [];
         }
-      }
-      function saveState() {
-        localStorage.setItem(STORAGE_INV_KEY, JSON.stringify(inventory));
-        localStorage.setItem(STORAGE_HIST_KEY, JSON.stringify(history));
-      }
 
-      // Utility: escape HTML
-      function esc(str) {
-        return String(str ?? '').replace(/[&<>"']/g, m => ({
-          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[m]));
-      }
+        const sorted = [...devices].sort((a, b) => scoreRearCamera(b) - scoreRearCamera(a));
+        select.innerHTML = sorted
+          .map((d, i) => {
+            const label = d.label || `Camera ${i + 1}`;
+            return `<option value="${escapeHtml(d.id)}">${escapeHtml(label)}</option>`;
+          })
+          .join("");
 
-      // Web Audio Beep feedback
-      function playBeep(type = 'success') {
-        if (!soundEnabled) return;
+        const chosen =
+          (preferredId && sorted.find((d) => d.id === preferredId)?.id) ||
+          sorted.find((d) => scoreRearCamera(d) > 0)?.id ||
+          sorted[0].id;
+
+        select.value = chosen;
+        return sorted;
+      } catch (err) {
+        select.innerHTML = `<option value="">Grant camera permission to list lenses</option>`;
+        return [];
+      }
+    }
+
+    async function stopCamera() {
+      if (html5QrCode && isScanning) {
         try {
-          const ctx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.type = type === 'success' ? 'sine' : 'triangle';
-          osc.frequency.value = type === 'success' ? 1046 : 330;
-          gain.gain.setValueAtTime(0.18, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (type === 'success' ? 0.14 : 0.28));
-          osc.start();
-          osc.stop(ctx.currentTime + (type === 'success' ? 0.15 : 0.3));
+          await html5QrCode.stop();
         } catch {}
       }
+      isScanning = false;
+      document.getElementById("startCamBtn").disabled = false;
+      document.getElementById("stopCamBtn").disabled = true;
+    }
 
-      function flashFeedback(type = 'success') {
-        scannerCard.classList.remove('flash-success', 'flash-warn');
-        void scannerCard.offsetWidth;
-        scannerCard.classList.add(type === 'success' ? 'flash-success' : 'flash-warn');
+    async function startCamera(explicitDeviceId = "") {
+      const select = document.getElementById("cameraSelect");
+      const startBtn = document.getElementById("startCamBtn");
+      const stopBtn = document.getElementById("stopCamBtn");
+
+      if (!window.isSecureContext) {
+        setStatus("Camera blocked: this page must be opened over <strong>HTTPS</strong> (e.g., GitHub Pages).", "err");
+        return;
       }
 
-      function showToast(message, type = 'info') {
-        const container = document.getElementById('toast-container');
-        const el = document.createElement('div');
-        const color = type === 'success'
-          ? 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200'
-          : type === 'warn'
-          ? 'border-afamber/50 bg-amber-950/90 text-amber-200'
-          : 'border-sky-400/40 bg-navy-900/95 text-sky-100';
-        el.className = `pointer-events-auto rounded-xl border px-4 py-2.5 text-xs font-semibold shadow-xl backdrop-blur ${color}`;
-        el.textContent = message;
-        container.appendChild(el);
-        setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transition = 'opacity 0.25s ease';
-          setTimeout(() => el.remove(), 260);
-        }, 2800);
+      if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("reader", {
+          formatsToSupport: [
+            Html5QrcodeSupportedFormats.CODE_128,
+            Html5QrcodeSupportedFormats.CODE_39,
+            Html5QrcodeSupportedFormats.UPC_A,
+            Html5QrcodeSupportedFormats.UPC_E,
+            Html5QrcodeSupportedFormats.EAN_13,
+            Html5QrcodeSupportedFormats.EAN_8,
+            Html5QrcodeSupportedFormats.QR_CODE,
+            Html5QrcodeSupportedFormats.DATA_MATRIX
+          ],
+          verbose: false
+        });
       }
 
-      // Update KPI & Tables
-      function renderAll() {
-        const totalSkus = inventory.length;
-        const totalUnits = inventory.reduce((sum, i) => sum + Number(i.qty || 0), 0);
-        const lowCount = inventory.filter(i => Number(i.qty) <= Number(i.min)).length;
+      await stopCamera();
+      startBtn.disabled = true;
+      setStatus("Starting rear camera...");
 
-        document.getElementById('kpi-skus').textContent = totalSkus;
-        document.getElementById('kpi-units').textContent = totalUnits;
-        document.getElementById('kpi-low').textContent = lowCount;
-        document.getElementById('kpi-scans').textContent = history.length;
-        document.getElementById('nav-inv-count').textContent = totalSkus;
+      const config = {
+        fps: 10,
+        qrbox: (vw, vh) => ({
+          width: Math.min(280, Math.floor(vw * 0.8)),
+          height: Math.min(150, Math.floor(vh * 0.45))
+        }),
+        aspectRatio: 1.5
+      };
 
-        renderInventoryTable();
-        renderHistoryTable();
+      const selectedFromUi = explicitDeviceId || select.value;
+      const devices = await refreshCameras(selectedFromUi);
+      const rearDevices = devices.filter((d) => scoreRearCamera(d) > 0);
+
+      // Build ordered candidates — never pick front camera unless no rear camera exists
+      const candidates = [];
+      if (selectedFromUi && devices.some((d) => d.id === selectedFromUi)) {
+        candidates.push({ type: "id", value: selectedFromUi });
       }
-
-      function renderInventoryTable() {
-        const tbody = document.getElementById('inventory-tbody');
-        const q = document.getElementById('inv-search').value.trim().toLowerCase();
-        const filtered = inventory.filter(item =>
-          !q ||
-          item.barcode.toLowerCase().includes(q) ||
-          item.name.toLowerCase().includes(q) ||
-          (item.sku || '').toLowerCase().includes(q) ||
-          (item.location || '').toLowerCase().includes(q)
-        );
-
-        if (!filtered.length) {
-          tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No items match your filter.</td></tr>`;
-          return;
+      for (const rd of rearDevices) {
+        if (rd.id !== selectedFromUi) {
+          candidates.push({ type: "id", value: rd.id });
         }
+      }
+      candidates.push({ type: "constraint", value: { facingMode: { exact: "environment" } } });
+      candidates.push({ type: "constraint", value: { facingMode: "environment" } });
 
-        tbody.innerHTML = filtered.map(item => {
-          const isLow = Number(item.qty) <= Number(item.min);
+      let lastError = null;
+      for (const candidate of candidates) {
+        try {
+          await html5QrCode.start(
+            candidate.value,
+            config,
+            (decodedText) => handleScan(decodedText),
+            () => {}
+          );
+          isScanning = true;
+          stopBtn.disabled = false;
+
+          // Keep dropdown synced with active camera
+          if (candidate.type === "id") {
+            select.value = candidate.value;
+            const activeLabel = devices.find((d) => d.id === candidate.value)?.label || "Selected camera";
+            setStatus(`Camera active: <strong>${escapeHtml(activeLabel)}</strong>`, "ok");
+          } else {
+            await refreshCameras();
+            setStatus("Camera active (rear environment mode).", "ok");
+          }
+          return;
+        } catch (err) {
+          lastError = err;
+        }
+      }
+
+      startBtn.disabled = false;
+      const msg = lastError?.name || lastError?.message || String(lastError || "Unknown error");
+      setStatus(
+        `Could not start rear camera (${escapeHtml(msg)}). Check Safari → Website Settings → Camera = Allow, then try another rear lens in the dropdown.`,
+        "err"
+      );
+    }
+
+    // ---- Scan handling ----
+    function handleScan(rawCode) {
+      const code = String(rawCode || "").trim();
+      if (!code) return;
+
+      const now = Date.now();
+      if (code === lastScanText && now - lastScanTime < 1500) return;
+      lastScanText = code;
+      lastScanTime = now;
+
+      const item = findItemByCode(code);
+      if (!item) {
+        setStatus(`Unknown barcode: <strong>${escapeHtml(code)}</strong>. Opening Quick-Add...`, "err");
+        openModal(null, code);
+        return;
+      }
+
+      if (scanMode === "IN") {
+        item.qty += 1;
+        addLog("IN", code, item.name, "+1");
+        setStatus(`<strong>+1 IN:</strong> ${escapeHtml(item.name)} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong>`, "ok");
+      } else if (scanMode === "OUT") {
+        if (item.qty > 0) {
+          item.qty -= 1;
+          addLog("OUT", code, item.name, "-1");
+          setStatus(`<strong>-1 OUT:</strong> ${escapeHtml(item.name)} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong>`, "ok");
+        } else {
+          addLog("OUT (0)", code, item.name, "0");
+          setStatus(`<strong>Out of stock:</strong> ${escapeHtml(item.name)} is already at Qty 0.`, "err");
+        }
+      } else {
+        addLog("LOOKUP", code, item.name, "0");
+        setStatus(
+          `<strong>${escapeHtml(item.name)}</strong> • Code: ${escapeHtml(item.barcode)} • Bin: ${escapeHtml(item.location || "—")} • Qty: <strong>${item.qty}</strong>`,
+          "ok"
+        );
+      }
+
+      saveData();
+      renderInventory();
+      renderHistory();
+    }
+
+    function addLog(action, code, name, delta) {
+      logs.unshift({
+        time: new Date().toLocaleString(),
+        action,
+        code,
+        name,
+        delta
+      });
+    }
+
+    // ---- Rendering ----
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderInventory() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const tbody = document.getElementById("inventoryBody");
+      const filtered = items.filter((item) => {
+        if (!q) return true;
+        const hay = [item.barcode, item.name, item.location, ...(item.aliases || [])].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById("itemCount").textContent = String(items.length);
+
+      tbody.innerHTML = filtered
+        .map((item) => {
+          const aliasHtml = (item.aliases || [])
+            .map((a) => `<span class="pill">alias: ${escapeHtml(a)}</span>`)
+            .join("");
           return `
-            <tr class="transition hover:bg-white/5">
-              <td class="px-4 py-3 font-mono text-xs font-semibold text-sky-300">${esc(item.barcode)}</td>
-              <td class="px-4 py-3 font-medium text-white">${esc(item.name)}</td>
-              <td class="px-4 py-3 font-mono text-xs text-slate-300">${esc(item.sku || '—')}</td>
-              <td class="px-4 py-3 text-slate-300">${esc(item.location || '—')}</td>
-              <td class="px-4 py-3 text-right font-mono font-bold ${isLow ? 'text-afamber' : 'text-emerald-400'}">
-                ${item.qty}${isLow ? ' <span class="ml-1 rounded bg-afamber/20 px-1 py-0.5 text-[9px] uppercase">LOW</span>' : ''}
+            <tr>
+              <td>
+                <strong>${escapeHtml(item.barcode)}</strong>
+                <div>${aliasHtml}</div>
               </td>
-              <td class="px-4 py-3 text-right font-mono text-slate-400">${item.min}</td>
-              <td class="px-4 py-3 text-center">
-                <div class="flex items-center justify-center gap-1.5">
-                  <button data-act="edit" data-code="${esc(item.barcode)}" class="rounded bg-white/10 px-2 py-1 text-[11px] font-semibold text-slate-200 hover:bg-afblue">Edit</button>
-                  <button data-act="del" data-code="${esc(item.barcode)}" class="rounded bg-red-500/15 px-2 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/30">Del</button>
-                </div>
+              <td>${escapeHtml(item.name)}</td>
+              <td>${escapeHtml(item.location || "—")}</td>
+              <td><strong>${item.qty}</strong></td>
+              <td style="white-space:nowrap;">
+                <button class="btn secondary" type="button" onclick="editItem('${escapeHtml(item.barcode)}')">Edit</button>
+                <button class="btn danger" type="button" onclick="deleteItem('${escapeHtml(item.barcode)}')">Del</button>
               </td>
             </tr>
           `;
-        }).join('');
-      }
+        })
+        .join("");
+    }
 
-      function renderHistoryTable() {
-        const tbody = document.getElementById('history-tbody');
-        if (!history.length) {
-          tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No scans recorded yet.</td></tr>`;
-          return;
-        }
-        tbody.innerHTML = history.map(entry => {
-          const badge = entry.mode === 'IN'
-            ? 'bg-emerald-500/20 text-emerald-300'
-            : entry.mode === 'OUT'
-            ? 'bg-aforange/20 text-aforange'
-            : 'bg-sky-500/20 text-sky-300';
-          const deltaText = entry.delta > 0 ? `+${entry.delta}` : `${entry.delta}`;
-          return `
-            <tr class="transition hover:bg-white/5">
-              <td class="px-4 py-2.5 font-mono text-xs text-slate-400">${esc(entry.timestamp)}</td>
-              <td class="px-4 py-2.5 font-mono text-xs text-sky-300">${esc(entry.barcode)}</td>
-      // Normalize barcodes for matching (handles UPC-A/EAN-13 leading 0 & NSN dashes)
-      function normalizeCode(raw) {
-        const cleaned = String(raw || '').trim().toUpperCase().replace(/[\s-]/g, '');
-        if (/^0\d{12}$/.test(cleaned)) return cleaned.slice(1);
-        return cleaned;
-      }
+    function renderHistory() {
+      const tbody = document.getElementById("historyBody");
+      tbody.innerHTML = logs
+        .map(
+          (l) => `
+          <tr>
+            <td>${escapeHtml(l.time)}</td>
+            <td>${escapeHtml(l.action)}</td>
+            <td>${escapeHtml(l.code)}</td>
+            <td>${escapeHtml(l.name)}</td>
+            <td><strong>${escapeHtml(l.delta)}</strong></td>
+          </tr>
+        `
+        )
+        .join("");
+    }
 
-      function findInventoryItem(rawCode) {
-        const target = normalizeCode(rawCode);
-        return inventory.find(i => {
-          const primary = normalizeCode(i.barcode);
-          if (primary === target) return true;
-          const aliases = Array.isArray(i.aliases) ? i.aliases : [];
-          return aliases.some(a => normalizeCode(a) === target);
+    // ---- Modal ----
+    function openModal(item = null, prefillCode = "") {
+      const modal = document.getElementById("itemModal");
+      editingOriginalBarcode = item ? item.barcode : null;
+      document.getElementById("modalTitle").textContent = item ? "Edit Item" : "Quick-Add Item";
+      document.getElementById("fBarcode").value = item ? item.barcode : prefillCode;
+      document.getElementById("fAliases").value = item ? (item.aliases || []).join(", ") : "";
+      document.getElementById("fName").value = item ? item.name : "";
+      document.getElementById("fLocation").value = item ? (item.location || "") : "";
+      document.getElementById("fQty").value = item ? item.qty : 1;
+      modal.classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("itemModal").classList.remove("open");
+      editingOriginalBarcode = null;
+    }
+
+    window.editItem = function (barcode) {
+      const item = items.find((i) => i.barcode === barcode);
+      if (item) openModal(item);
+    };
+
+    window.deleteItem = function (barcode) {
+      if (!confirm(`Delete ${barcode}?`)) return;
+      items = items.filter((i) => i.barcode !== barcode);
+      saveData();
+      renderInventory();
+    };
+
+    // ---- Barcode Generator ----
+    function generateBarcode() {
+      const val = document.getElementById("genValue").value.trim();
+      const fmt = document.getElementById("genFormat").value;
+      if (!val) return;
+      try {
+        JsBarcode("#barcodeSvg", val, {
+          format: fmt,
+          lineColor: "#000000",
+          width: 2,
+          height: 80,
+          displayValue: true,
+          margin: 12
         });
+      } catch (err) {
+        alert("Invalid value for " + fmt + ": " + err.message);
       }
+    }
 
-      // Core Scan Processing
-      function handleScan(rawCode) {
-        const code = String(rawCode || '').trim();
-        if (!code) return;
+    // ---- CSV Export / Import ----
+    function exportCsv() {
+      const header = "barcode,aliases,name,location,qty";
+      const rows = items.map((i) =>
+        [
+          i.barcode,
+          (i.aliases || []).join(";"),
+          i.name,
+          i.location || "",
+          i.qty
+        ]
+          .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+          .join(",")
+      );
+      const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "barcode-ops-inventory.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
 
-        const item = findInventoryItem(code);
-        if (!item) {
-      // Live Camera Controls (html5-qrcode) — Rear-first scoring & fallback chain
-      function scoreCameraLabel(label) {
-        const s = String(label || '').toLowerCase();
-        let score = 0;
-
-        // Strongly penalize front/selfie cameras
-        if (/\b(front|user|selfie|facetime|truedepth)\b/.test(s)) score -= 200;
-
-        // Prefer rear/back/environment labels
-        if (/\b(back|rear|environment)\b/.test(s)) score += 100;
-        if (/\b(main|wide|dual|triple)\b/.test(s)) score += 45;
-
-        // Avoid ultra-wide, telephoto, macro, or depth lenses on iOS
-        if (/\b(ultra|ultrawide|0\.5x|tele|telephoto|zoom|macro|depth|lidar)\b/.test(s)) score -= 80;
-
-        return score;
-      }
-
-      function pickBestRearCamera(devices) {
-        if (!Array.isArray(devices) || !devices.length) return null;
-        const ranked = devices
-          .map((d, idx) => ({ device: d, score: scoreCameraLabel(d.label), idx }))
-          .sort((a, b) => (b.score - a.score) || (b.idx - a.idx));
-        return ranked[0].device;
-      }
-
-      function formatCameraError(err) {
-        const name = err?.name || 'CameraError';
-        const msg = err?.message || String(err || 'Unable to access camera');
-        const isSecure = window.isSecureContext || location.protocol === 'https:' || location.hostname === 'localhost';
-        const httpsHint = !isSecure
-          ? ' Open this page in Safari over HTTPS (not HTTP or file://).'
-          : ' On iPhone, open in Safari over HTTPS and check Settings → Safari → Camera.';
-        return `${name}: ${msg}.${httpsHint}`;
-      }
-
-      async function populateCameras(preferredId = '') {
-        try {
-          if (!window.Html5Qrcode) return [];
-          const devices = await Html5Qrcode.getCameras();
-          if (devices && devices.length) {
-            const best = pickBestRearCamera(devices);
-            cameraSelect.innerHTML = devices.map((d, idx) => {
-              const label = d.label || `Camera ${idx + 1}`;
-              const tag = best && d.id === best.id ? ' (Auto Rear)' : '';
-              return `<option value="${esc(d.id)}">${esc(label + tag)}</option>`;
-            }).join('');
-            const targetId = preferredId || (best ? best.id : devices[0].id);
-            cameraSelect.value = targetId;
-          }
-          return devices || [];
-        } catch (err) {
-          console.warn('Camera enumeration unavailable:', err);
-          return [];
-        }
-      }
-
-      async function startWithCandidate(candidate, config, onDecode) {
-        await html5QrCode.start(candidate, config, onDecode, () => {});
-      }
-
-      async function toggleCamera() {
-        if (!window.Html5Qrcode) {
-          showToast('Camera library failed to load. Check internet connection.', 'warn');
-          return;
-        }
-        if (isCameraRunning) {
-          await stopCamera();
-          return;
-        }
-
-        const onDecode = (decodedText) => {
-          const now = Date.now();
-          if (decodedText === lastDecodedText && now - lastDecodedTime < 1500) return;
-          lastDecodedText = decodedText;
-          lastDecodedTime = now;
-          handleScan(decodedText);
-        };
-
-        const config = {
-          fps: 10,
-          qrbox: { width: 250, height: 140 },
-          formatsToSupport: [
-            Html5QrcodeSupportedFormats?.CODE_128,
-            Html5QrcodeSupportedFormats?.CODE_39,
-            Html5QrcodeSupportedFormats?.UPC_A,
-            Html5QrcodeSupportedFormats?.UPC_E,
-            Html5QrcodeSupportedFormats?.EAN_13,
-            Html5QrcodeSupportedFormats?.QR_CODE
-          ].filter(Boolean)
-        };
-
-        try {
-          if (!html5QrCode) html5QrCode = new Html5Qrcode('reader');
-          cameraPlaceholder.classList.add('hidden');
-
-          const selectedId = cameraSelect.value;
-          const attempts = [];
-
-          // 1. If user explicitly selected a camera, try it first
-          if (selectedId) {
-            attempts.push({ deviceId: { exact: selectedId } });
-          }
-
-          // 2. Try exact rear facingMode first (triggers permission prompt on iOS Safari)
-          attempts.push({ facingMode: { exact: 'environment' } });
-
-          // 3. Enumerate cameras, score rear main/wide lenses, and try best rear deviceId
-          const devices = await populateCameras(selectedId);
-          const bestRear = pickBestRearCamera(devices);
-          if (bestRear?.id) {
-            attempts.push({ deviceId: { exact: bestRear.id } });
-          }
-
-          // 4. Non-exact environment facingMode fallback
-          attempts.push({ facingMode: 'environment' });
-
-          // 5. Any remaining enumerated camera
-          for (const d of devices) {
-            if (d?.id && d.id !== bestRear?.id) {
-              attempts.push({ deviceId: { exact: d.id } });
-            }
-          }
-
-          let lastErr = null;
-          let started = false;
-          for (const candidate of attempts) {
-            try {
-              await startWithCandidate(candidate, config, onDecode);
-              started = true;
-              break;
-            } catch (err) {
-              lastErr = err;
-              try { await html5QrCode.stop(); } catch {}
-            }
-          }
-
-          if (!started) {
-            throw lastErr || new Error('No compatible camera constraint succeeded.');
-          }
-
-          // Refresh labels after permission is granted so dropdown shows exact rear lens
-          await populateCameras(cameraSelect.value);
-
-          isCameraRunning = true;
-          btnCameraToggle.textContent = 'Stop Camera';
-          btnCameraToggle.className = 'rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white shadow-lg transition hover:bg-red-500';
-        } catch (err) {
-          cameraPlaceholder.classList.remove('hidden');
-          const diagnostic = formatCameraError(err);
-          lastScanBadge.textContent = 'CAM ERROR';
-          lastScanBadge.className = 'rounded-full bg-red-500/20 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-red-300';
-          lastScanBody.innerHTML = `
-            <p class="font-mono text-xs font-bold text-red-300">${esc(diagnostic)}</p>
-            <p class="mt-2 text-xs text-slate-400">You can still use the Camera dropdown, USB HID input, or Quick-Test buttons.</p>
-          `;
-          showToast(diagnostic, 'warn');
-        }
-      }
-
-      async function toggleCamera() {
-        if (!window.Html5Qrcode) {
-          showToast('Camera library failed to load. Check internet connection.', 'warn');
-          return;
-        }
-        if (isCameraRunning) {
-          await stopCamera();
-          return;
-        }
-        try {
-          await populateCameras();
-          if (!html5QrCode) html5QrCode = new Html5Qrcode('reader');
-          cameraPlaceholder.classList.add('hidden');
-          const selectedId = cameraSelect.value;
-          const config = { fps: 10, qrbox: { width: 240, height: 140 } };
-          await html5QrCode.start(
-            selectedId ? { deviceId: { exact: selectedId } } : { facingMode: 'environment' },
-            config,
-            (decodedText) => {
-              const now = Date.now();
-              if (decodedText === lastDecodedText && now - lastDecodedTime < 1500) return;
-              lastDecodedText = decodedText;
-              lastDecodedTime = now;
-              handleScan(decodedText);
-            },
-            () => {}
-          );
-          isCameraRunning = true;
-          btnCameraToggle.textContent = 'Stop Camera';
-          btnCameraToggle.className = 'rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white shadow-lg transition hover:bg-red-500';
-        } catch (err) {
-          cameraPlaceholder.classList.remove('hidden');
-          showToast('Unable to start camera. Check permissions or use Manual Entry.', 'warn');
-        }
-      }
-
-      async function stopCamera() {
-        try {
-          if (html5QrCode && isCameraRunning) {
-            await html5QrCode.stop();
-          }
-        } catch {}
-        isCameraRunning = false;
-        cameraPlaceholder.classList.remove('hidden');
-        btnCameraToggle.textContent = 'Start Camera';
-        btnCameraToggle.className = 'rounded-lg bg-aforange px-4 py-2 text-xs font-bold text-white shadow-lg shadow-aforange/25 transition hover:brightness-110';
-      }
-
-      btnCameraToggle.addEventListener('click', toggleCamera);
-      cameraSelect.addEventListener('change', async () => {
-        if (isCameraRunning) {
-          await stopCamera();
-          await toggleCamera();
-        }
-      });
-      btnSoundToggle.addEventListener('click', () => {
-        soundEnabled = !soundEnabled;
-        btnSoundToggle.textContent = soundEnabled ? '🔊 Beep ON' : '🔇 Beep OFF';
-      });
-
-      // Mode Selector Buttons
-      document.querySelectorAll('.mode-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          currentMode = btn.dataset.mode;
-          document.querySelectorAll('.mode-btn').forEach(b => {
-            b.className = 'mode-btn flex flex-col items-center justify-center gap-1 rounded-xl border border-white/10 bg-navy-950/60 px-3 py-3 text-sm font-bold text-slate-300 transition';
-          });
-          if (currentMode === 'IN') {
-            btn.className = 'mode-btn flex flex-col items-center justify-center gap-1 rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3 py-3 text-sm font-bold text-emerald-300 transition';
-          } else if (currentMode === 'OUT') {
-            btn.className = 'mode-btn flex flex-col items-center justify-center gap-1 rounded-xl border border-aforange/60 bg-aforange/15 px-3 py-3 text-sm font-bold text-aforange transition';
+    function importCsv(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const lines = String(reader.result || "").split(/\r?\n/).filter(Boolean);
+        if (lines.length < 2) return;
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+          const clean = (s) => (s || "").replace(/^"|"$/g, "").replace(/""/g, '"').trim();
+          const barcode = clean(cols[0]);
+          if (!barcode) continue;
+          const aliases = clean(cols[1]).split(";").map((s) => s.trim()).filter(Boolean);
+          const name = clean(cols[2]) || barcode;
+          const location = clean(cols[3]);
+          const qty = Math.max(0, parseInt(clean(cols[4]), 10) || 0);
+          const existing = findItemByCode(barcode);
+          if (existing) {
+            existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
+            existing.name = name;
+            existing.location = location;
+            existing.qty = qty;
           } else {
-            btn.className = 'mode-btn flex flex-col items-center justify-center gap-1 rounded-xl border border-sky-400/60 bg-sky-500/15 px-3 py-3 text-sm font-bold text-sky-300 transition';
+            items.push({ barcode, aliases, name, location, qty });
           }
-          barcodeInput.focus();
-        });
-      });
+        }
+        saveData();
+        renderInventory();
+        setStatus("CSV imported.", "ok");
+      };
+      reader.readAsText(file);
+    }
 
-      // Manual / HID Form
-      document.getElementById('manual-scan-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        handleScan(barcodeInput.value);
-        barcodeInput.value = '';
-        barcodeInput.focus();
+    // ---- Events ----
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
       });
+    });
 
-      document.querySelectorAll('.sample-chip').forEach(chip => {
-        chip.addEventListener('click', () => {
-          barcodeInput.value = chip.dataset.sample;
-          handleScan(chip.dataset.sample);
-          barcodeInput.value = '';
-          barcodeInput.focus();
-        });
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        scanMode = btn.dataset.mode;
       });
+    });
 
-      // Tabs Navigation
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const target = btn.dataset.tab;
-          document.querySelectorAll('.tab-btn').forEach(b => {
-            b.className = 'tab-btn rounded-lg px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/5 hover:text-white sm:text-sm';
-          });
-          btn.className = 'tab-btn rounded-lg px-3.5 py-2 text-xs font-semibold transition sm:text-sm bg-afblue text-white shadow';
-          document.querySelectorAll('.tab-panel').forEach(panel => {
-            panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
-          });
-          if (target === 'scanner') barcodeInput.focus();
-          if (target === 'generator') renderGeneratedBarcode();
-        });
-      });
+    document.getElementById("startCamBtn").addEventListener("click", () => startCamera());
+    document.getElementById("stopCamBtn").addEventListener("click", async () => {
+      await stopCamera();
+      setStatus("Camera stopped.");
+    });
 
-      // Inventory Modal Logic
-      const modal = document.getElementById('item-modal');
-      function openItemModal(item, isEdit) {
-        editingOriginalBarcode = isEdit ? item.barcode : null;
-        document.getElementById('modal-title').textContent = isEdit ? 'Edit Inventory Item' : 'Register New Item';
-        document.getElementById('m-barcode').value = item.barcode || '';
-        document.getElementById('m-name').value = item.name || '';
-        document.getElementById('m-sku').value = item.sku || '';
-        document.getElementById('m-location').value = item.location || '';
-        document.getElementById('m-qty').value = item.qty ?? 1;
-        document.getElementById('m-min').value = item.min ?? 5;
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        setTimeout(() => document.getElementById(item.barcode ? 'm-name' : 'm-barcode').focus(), 50);
+    document.getElementById("cameraSelect").addEventListener("change", (e) => {
+      if (isScanning && e.target.value) {
+        startCamera(e.target.value);
       }
-      function closeItemModal() {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        barcodeInput.focus();
-      }
-      document.getElementById('btn-modal-close').addEventListener('click', closeItemModal);
-      document.getElementById('btn-modal-cancel').addEventListener('click', closeItemModal);
-      document.getElementById('btn-add-item-open').addEventListener('click', () => {
-        openItemModal({ barcode: '', name: '', sku: '', location: '', qty: 1, min: 5 }, false);
-      });
+    });
 
-      document.getElementById('item-modal-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const updated = {
-          barcode: document.getElementById('m-barcode').value.trim(),
-          name: document.getElementById('m-name').value.trim(),
-          sku: document.getElementById('m-sku').value.trim(),
-          location: document.getElementById('m-location').value.trim(),
-          qty: Math.max(0, parseInt(document.getElementById('m-qty').value, 10) || 0),
-          min: Math.max(0, parseInt(document.getElementById('m-min').value, 10) || 0),
-        };
-        if (editingOriginalBarcode) {
-          const idx = inventory.findIndex(i => i.barcode === editingOriginalBarcode);
-          if (idx !== -1) {
-            const diff = updated.qty - Number(inventory[idx].qty);
-            inventory[idx] = updated;
-            if (diff !== 0) logMovement(updated.barcode, updated.name, 'ADJUST', diff);
-            showToast(`Updated ${updated.name}`, 'success');
-          }
+    document.getElementById("manualForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("manualCode");
+      handleScan(input.value);
+      input.value = "";
+      input.focus();
+    });
+
+    document.querySelectorAll("[data-test]").forEach((btn) => {
+      btn.addEventListener("click", () => handleScan(btn.dataset.test));
+    });
+
+    document.getElementById("searchInput").addEventListener("input", renderInventory);
+    document.getElementById("addItemBtn").addEventListener("click", () => openModal());
+    document.getElementById("cancelModalBtn").addEventListener("click", closeModal);
+    document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
+    document.getElementById("importCsvInput").addEventListener("change", (e) => {
+      if (e.target.files?.[0]) importCsv(e.target.files[0]);
+      e.target.value = "";
+    });
+
+    document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      if (!confirm("Clear movement log?")) return;
+      logs = [];
+      saveData();
+      renderHistory();
+    });
+
+    document.getElementById("itemForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const barcode = document.getElementById("fBarcode").value.trim();
+      const aliases = document.getElementById("fAliases").value
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const name = document.getElementById("fName").value.trim();
+      const location = document.getElementById("fLocation").value.trim();
+      const qty = Math.max(0, parseInt(document.getElementById("fQty").value, 10) || 0);
+
+      if (editingOriginalBarcode) {
+        const idx = items.findIndex((i) => i.barcode === editingOriginalBarcode);
+        if (idx !== -1) items[idx] = { barcode, aliases, name, location, qty };
+      } else {
+        const existing = findItemByCode(barcode);
+        if (existing) {
+          existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
+          existing.name = name;
+          existing.location = location;
+          existing.qty = qty;
         } else {
-          const exists = inventory.some(i => i.barcode.toLowerCase() === updated.barcode.toLowerCase());
-          if (exists) {
-            showToast('An item with that barcode already exists!', 'warn');
-            return;
-          }
-          inventory.unshift(updated);
-          logMovement(updated.barcode, updated.name, 'IN', updated.qty);
-          showToast(`Registered ${updated.name}`, 'success');
-        }
-        saveState();
-        renderAll();
-        closeItemModal();
-      });
-
-      // Inventory Table Actions
-      document.getElementById('inv-search').addEventListener('input', renderInventoryTable);
-      document.getElementById('inventory-tbody').addEventListener('click', (e) => {
-        const btn = e.target.closest('button[data-act]');
-        if (!btn) return;
-        const code = btn.dataset.code;
-        if (btn.dataset.act === 'edit') {
-          const item = inventory.find(i => i.barcode === code);
-          if (item) openItemModal(item, true);
-        } else if (btn.dataset.act === 'del') {
-          inventory = inventory.filter(i => i.barcode !== code);
-          saveState();
-          renderAll();
-          showToast(`Removed ${code}`, 'info');
-        }
-      });
-
-      // Export CSV & Clear History
-      document.getElementById('btn-export-csv').addEventListener('click', () => {
-        const headers = ['Barcode', 'Name', 'SKU', 'Location', 'Quantity', 'MinThreshold'];
-        const rows = inventory.map(i => [i.barcode, i.name, i.sku || '', i.location || '', i.qty, i.min]
-          .map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
-        const csv = [headers.join(','), ...rows].join('\n');
-        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `barcode-ops-inventory-${new Date().toISOString().slice(0, 10)}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('Inventory exported to CSV', 'success');
-      });
-
-      document.getElementById('btn-clear-history').addEventListener('click', () => {
-        history = [];
-        saveState();
-        renderAll();
-        showToast('Movement history cleared', 'info');
-      });
-
-      // Built-in Barcode Generator (JsBarcode)
-      function renderGeneratedBarcode() {
-        const format = document.getElementById('gen-format').value;
-        const val = document.getElementById('gen-value').value.trim();
-        const cap = document.getElementById('gen-caption').value.trim();
-        const errEl = document.getElementById('gen-error');
-        document.getElementById('gen-preview-caption').textContent = cap;
-        errEl.classList.add('hidden');
-        try {
-          JsBarcode('#barcode-svg', val, {
-            format,
-            lineColor: '#000000',
-            background: '#ffffff',
-            width: 2.2,
-            height: 85,
-            displayValue: true,
-            fontSize: 16,
-            margin: 14
-          });
-        } catch (err) {
-          errEl.textContent = `Invalid value for ${format}. (Tip: UPC-A needs 11–12 digits; EAN-13 needs 12–13 digits.)`;
-          errEl.classList.remove('hidden');
+          items.push({ barcode, aliases, name, location, qty });
         }
       }
 
-      document.getElementById('btn-gen-render').addEventListener('click', renderGeneratedBarcode);
-      document.getElementById('gen-format').addEventListener('change', renderGeneratedBarcode);
-      document.getElementById('gen-value').addEventListener('input', renderGeneratedBarcode);
-      document.getElementById('gen-caption').addEventListener('input', renderGeneratedBarcode);
+      saveData();
+      renderInventory();
+      closeModal();
+      setStatus(`Saved <strong>${escapeHtml(name)}</strong> (${escapeHtml(barcode)}).`, "ok");
+    });
 
-      document.getElementById('btn-gen-svg').addEventListener('click', () => {
-        const svg = document.getElementById('barcode-svg');
-        const source = new XMLSerializer().serializeToString(svg);
-        const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `barcode-${document.getElementById('gen-value').value.trim() || 'label'}.svg`;
-        a.click();
-        URL.revokeObjectURL(url);
-      });
+    document.getElementById("genBtn").addEventListener("click", generateBarcode);
+    document.getElementById("downloadSvgBtn").addEventListener("click", () => {
+      const svg = document.getElementById("barcodeSvg").outerHTML;
+      const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = (document.getElementById("genValue").value.trim() || "barcode") + ".svg";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
 
-      document.getElementById('btn-gen-png').addEventListener('click', () => {
-        const svg = document.getElementById('barcode-svg');
-        const source = new XMLSerializer().serializeToString(svg);
-        const img = new Image();
-        const svgBlob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
-        const url = URL.createObjectURL(svgBlob);
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width * 2;
-          canvas.height = img.height * 2;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          URL.revokeObjectURL(url);
-          const a = document.createElement('a');
-          a.href = canvas.toDataURL('image/png');
-          a.download = `barcode-${document.getElementById('gen-value').value.trim() || 'label'}.png`;
-          a.click();
-        };
-        img.src = url;
-      });
-
-      document.getElementById('btn-gen-print').addEventListener('click', () => window.print());
-
-      // Initial Boot
-      renderAll();
-      renderGeneratedBarcode();
-      barcodeInput.focus();
-    })();
+    // Init
+    renderInventory();
+    renderHistory();
+    generateBarcode();
+    refreshCameras();
   </script>
 </body>
 </html>
