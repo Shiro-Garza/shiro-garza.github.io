@@ -535,47 +535,76 @@
       el.innerHTML = msg;
     }
 
-    // ---- Camera scoring & selection (iOS Safari fix) ----
+    // ---- Camera selection (mobile / iOS Safari) ----
+    let cameraPermissionGranted = false;
+    let cameraSwitchInProgress = false;
+
     function scoreRearCamera(device) {
       const label = (device.label || "").toLowerCase();
       if (/front|user|facetime|selfie|truedepth/.test(label)) return -100;
+
       let score = 0;
       if (/back|rear|environment/.test(label)) score += 50;
+      if (/triple/.test(label)) score += 15;
       if (/dual wide/.test(label)) score += 25;
       else if (/\bwide\b/.test(label) && !/ultra/.test(label)) score += 20;
-      else if (/^back camera$/i.test(device.label?.trim() || "")) score += 30;
-      if (/triple/.test(label)) score += 10;
       if (/ultra|telephoto|macro/.test(label)) score -= 15;
+
       return score;
+    }
+
+    async function requestCameraPermission() {
+      if (cameraPermissionGranted) return true;
+
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("This browser does not support camera access.");
+      }
+
+      // This is called directly from the Start Camera tap. On iPhone, asking
+      // for permission first also makes the real camera names available.
+      const permissionStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" } }
+      });
+
+      permissionStream.getTracks().forEach((track) => track.stop());
+      cameraPermissionGranted = true;
+      return true;
     }
 
     async function refreshCameras(preferredId = "") {
       const select = document.getElementById("cameraSelect");
+
       try {
         const devices = await Html5Qrcode.getCameras();
+
         if (!devices || devices.length === 0) {
           select.innerHTML = `<option value="">No cameras found</option>`;
           return [];
         }
 
-        const sorted = [...devices].sort((a, b) => scoreRearCamera(b) - scoreRearCamera(a));
-        select.innerHTML = sorted
-          .map((d, i) => {
-            const label = d.label || `Camera ${i + 1}`;
-            return `<option value="${escapeHtml(d.id)}">${escapeHtml(label)}</option>`;
-          })
-          .join("");
+        const sorted = [...devices].sort((a, b) => {
+          const scoreDifference = scoreRearCamera(b) - scoreRearCamera(a);
+          return scoreDifference || (a.label || "").localeCompare(b.label || "");
+        });
 
+        select.innerHTML = sorted.map((device, index) => {
+          const label = device.label || `Camera ${index + 1}`;
+          return `<option value="${escapeHtml(device.id)}">${escapeHtml(label)}</option>`;
+        }).join("");
+
+        // Keep a user's explicit choice. Otherwise default to a camera
+        // identified as rear AFTER permission has exposed the device labels.
         const chosen =
-          (preferredId && sorted.find((d) => d.id === preferredId)?.id) ||
-          sorted.find((d) => scoreRearCamera(d) > 0)?.id ||
+          (preferredId && sorted.find((device) => device.id === preferredId)?.id) ||
+          sorted.find((device) => scoreRearCamera(device) > 0)?.id ||
           sorted[0].id;
 
         select.value = chosen;
         return sorted;
-      } catch (err) {
-        select.innerHTML = `<option value="">Grant camera permission to list lenses</option>`;
-        return [];
+      } catch (error) {
+        select.innerHTML = `<option value="">Camera list unavailable</option>`;
+        throw error;
       }
     }
 
@@ -583,8 +612,11 @@
       if (html5QrCode && isScanning) {
         try {
           await html5QrCode.stop();
-        } catch {}
+        } catch (error) {
+          console.warn("Camera stop warning:", error);
+        }
       }
+
       isScanning = false;
       document.getElementById("startCamBtn").disabled = false;
       document.getElementById("stopCamBtn").disabled = true;
@@ -595,8 +627,10 @@
       const startBtn = document.getElementById("startCamBtn");
       const stopBtn = document.getElementById("stopCamBtn");
 
+      if (cameraSwitchInProgress) return;
+
       if (!window.isSecureContext) {
-        setStatus("Camera blocked: this page must be opened over <strong>HTTPS</strong> (e.g., GitHub Pages).", "err");
+        setStatus("Camera blocked: this page must be opened over <strong>HTTPS</strong> (GitHub Pages uses HTTPS).", "err");
         return;
       }
 
@@ -616,69 +650,93 @@
         });
       }
 
-      await stopCamera();
+      cameraSwitchInProgress = true;
       startBtn.disabled = true;
-      setStatus("Starting rear camera...");
+      select.disabled = true;
+      setStatus("Requesting camera access...");
 
-      const config = {
-        fps: 10,
-        qrbox: (vw, vh) => ({
-          width: Math.min(280, Math.floor(vw * 0.8)),
-          height: Math.min(150, Math.floor(vh * 0.45))
-        }),
-        aspectRatio: 1.5
-      };
+      try {
+        // On the first tap this permission request happens before any other
+        // asynchronous work, which is important for iOS Safari.
+        await requestCameraPermission();
 
-      const selectedFromUi = explicitDeviceId || select.value;
-      const devices = await refreshCameras(selectedFromUi);
-      const rearDevices = devices.filter((d) => scoreRearCamera(d) > 0);
+        await stopCamera();
 
-      // Build ordered candidates — never pick front camera unless no rear camera exists
-      const candidates = [];
-      if (selectedFromUi && devices.some((d) => d.id === selectedFromUi)) {
-        candidates.push({ type: "id", value: selectedFromUi });
-      }
-      for (const rd of rearDevices) {
-        if (rd.id !== selectedFromUi) {
-          candidates.push({ type: "id", value: rd.id });
+        const preferredId = explicitDeviceId || select.value;
+        const devices = await refreshCameras(preferredId);
+        const rearDevices = devices
+          .filter((device) => scoreRearCamera(device) > 0);
+
+        // A manually selected camera takes priority. On initial startup,
+        // prefer a positively identified rear camera instead of device[0].
+        const candidates = [];
+        const chosenId =
+          (explicitDeviceId && devices.some((device) => device.id === explicitDeviceId) && explicitDeviceId) ||
+          (preferredId && devices.some((device) => device.id === preferredId) && preferredId) ||
+          rearDevices[0]?.id ||
+          devices[0]?.id;
+
+        if (chosenId) candidates.push(chosenId);
+
+        for (const device of rearDevices) {
+          if (!candidates.includes(device.id)) candidates.push(device.id);
         }
-      }
-      candidates.push({ type: "constraint", value: { facingMode: { exact: "environment" } } });
-      candidates.push({ type: "constraint", value: { facingMode: "environment" } });
 
-      let lastError = null;
-      for (const candidate of candidates) {
-        try {
-          await html5QrCode.start(
-            candidate.value,
-            config,
-            (decodedText) => handleScan(decodedText),
-            () => {}
-          );
-          isScanning = true;
-          stopBtn.disabled = false;
+        // Last-resort browser facing-mode request for devices that do not
+        // expose usable camera IDs or labels.
+        candidates.push({ facingMode: { exact: "environment" } });
+        candidates.push({ facingMode: "environment" });
 
-          // Keep dropdown synced with active camera
-          if (candidate.type === "id") {
-            select.value = candidate.value;
-            const activeLabel = devices.find((d) => d.id === candidate.value)?.label || "Selected camera";
-            setStatus(`Camera active: <strong>${escapeHtml(activeLabel)}</strong>`, "ok");
-          } else {
-            await refreshCameras();
-            setStatus("Camera active (rear environment mode).", "ok");
+        const config = {
+          fps: 10,
+          qrbox: (viewfinderWidth, viewfinderHeight) => ({
+            width: Math.min(280, Math.floor(viewfinderWidth * 0.8)),
+            height: Math.min(150, Math.floor(viewfinderHeight * 0.45))
+          }),
+          aspectRatio: 1.5
+        };
+
+        let lastError = null;
+
+        for (const candidate of candidates) {
+          try {
+            await html5QrCode.start(
+              candidate,
+              config,
+              (decodedText) => handleScan(decodedText),
+              () => {}
+            );
+
+            isScanning = true;
+            stopBtn.disabled = false;
+
+            if (typeof candidate === "string") {
+              select.value = candidate;
+              const activeLabel =
+                devices.find((device) => device.id === candidate)?.label || "Selected camera";
+              setStatus(`Camera active: <strong>${escapeHtml(activeLabel)}</strong>`, "ok");
+            } else {
+              setStatus("Camera active using the rear-facing camera.", "ok");
+            }
+            return;
+          } catch (error) {
+            lastError = error;
           }
-          return;
-        } catch (err) {
-          lastError = err;
         }
-      }
 
-      startBtn.disabled = false;
-      const msg = lastError?.name || lastError?.message || String(lastError || "Unknown error");
-      setStatus(
-        `Could not start rear camera (${escapeHtml(msg)}). Check Safari → Website Settings → Camera = Allow, then try another rear lens in the dropdown.`,
-        "err"
-      );
+        throw lastError || new Error("No rear camera could be started.");
+      } catch (error) {
+        const message = error?.name || error?.message || String(error);
+        setStatus(
+          `Could not start the camera (${escapeHtml(message)}). Allow camera access in your browser settings, then select a rear camera and try again.`,
+          "err"
+        );
+      } finally {
+        cameraSwitchInProgress = false;
+        startBtn.disabled = isScanning;
+        stopBtn.disabled = !isScanning;
+        select.disabled = false;
+      }
     }
 
     // ---- Scan handling ----
@@ -1004,7 +1062,10 @@
     renderInventory();
     renderHistory();
     generateBarcode();
-    refreshCameras();
+    // Camera names are intentionally loaded after the user taps Start Camera.
+    // iOS Safari often hides lens labels until camera permission is granted.
+    document.getElementById("cameraSelect").innerHTML =
+      `<option value="">Tap Start Camera to detect lenses</option>`;
   </script>
 </body>
 </html>
