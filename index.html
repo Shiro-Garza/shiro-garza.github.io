@@ -23,7 +23,7 @@
       --err: #ff5c5c;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -118,6 +118,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 0.5rem;
+      flex-wrap: wrap;
     }
 
     .mode-group {
@@ -149,9 +150,7 @@
       margin-bottom: 0.75rem;
     }
 
-    input, select, button {
-      font: inherit;
-    }
+    input, select, button { font: inherit; }
 
     input, select {
       background: var(--bg-deep);
@@ -220,9 +219,7 @@
       box-shadow: 0 0 5px 2px rgba(255, 0, 0, 0.85),
                   0 0 14px 4px rgba(255, 0, 0, 0.55);
       pointer-events: none;
-      animation: none; transform: translateY(0);
     }
-
 
     .status-box {
       padding: 0.65rem 0.8rem;
@@ -257,14 +254,11 @@
 
     .pill {
       display: inline-block;
-      background: var(--bg-deep);
-      border: 1px solid var(--card-border);
-      border-radius: 999px;
-      padding: 0.15rem 0.5rem;
-      font-size: 0.75rem;
-      color: var(--muted);
-      margin-top: 0.2rem;
-      margin-right: 0.2rem;
+      border-radius: 20px;
+      padding: 3px 8px;
+      background: #183a61;
+      color: #cfe1ff;
+      font-size: 0.72rem;
     }
 
     .svg-preview {
@@ -323,19 +317,21 @@
       font-size: 0.78rem;
     }
 
-    .catalog-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
-    .catalog-card{background:#0b1f3a;border:1px solid var(--card-border);border-radius:12px;padding:14px}
-    .catalog-card h3{font-size:.98rem;margin:8px 0;color:#fff}
-    .catalog-card .meta{font-size:.8rem;color:var(--muted);line-height:1.6}
-    .pill{display:inline-block;border-radius:20px;padding:3px 8px;background:#183a61;color:#cfe1ff;font-size:.72rem}
-    .section-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-    .data-table{width:100%;border-collapse:collapse;font-size:.85rem}
-    .data-table th,.data-table td{padding:9px;border-bottom:1px solid var(--card-border);text-align:left}
-    .empty-state{padding:18px;text-align:center;color:var(--muted)}
-    .small-note{font-size:.78rem;color:var(--muted);line-height:1.5}
-    .danger-text{color:#ff8b8b}
-    @media(max-width:600px){.catalog-grid{grid-template-columns:1fr 1fr}.catalog-card{padding:10px}.data-table{font-size:.75rem}}
+    .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .catalog-card { background: #0b1f3a; border: 1px solid var(--card-border); border-radius: 12px; padding: 14px; }
+    .catalog-card h3 { font-size: 0.98rem; margin: 8px 0; color: #fff; }
+    .catalog-card .meta { font-size: 0.8rem; color: var(--muted); line-height: 1.6; word-break: break-word; }
+    .section-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .data-table th, .data-table td { padding: 9px; border-bottom: 1px solid var(--card-border); text-align: left; }
+    .empty-state { padding: 18px; text-align: center; color: var(--muted); }
+    .small-note { font-size: 0.78rem; color: var(--muted); line-height: 1.5; margin-bottom: 0.6rem; }
 
+    @media (max-width: 600px) {
+      .catalog-grid { grid-template-columns: 1fr 1fr; }
+      .catalog-card { padding: 10px; }
+      .data-table { font-size: 0.75rem; }
+    }
   </style>
 </head>
 <body>
@@ -371,10 +367,10 @@
 
         <div class="row">
           <select id="cameraSelect" class="grow" aria-label="Camera selection">
-            <option value="">Detecting cameras...</option>
+            <option value="">Tap Start Camera to detect lenses</option>
           </select>
-          <button id="startCamBtn" class="btn">Start Camera</button>
-          <button id="stopCamBtn" class="btn secondary" disabled>Stop</button>
+          <button id="startCamBtn" class="btn" type="button">Start Camera</button>
+          <button id="stopCamBtn" class="btn secondary" type="button" disabled>Stop</button>
         </div>
 
         <div id="reader-wrap">
@@ -386,14 +382,15 @@
         </div>
 
         <form id="manualForm" class="row">
-          <input id="manualCode" class="grow" type="text" placeholder="Scan or type barcode (e.g., 8415-01-580-1341)" autocomplete="off" />
+          <input id="manualCode" class="grow" type="text" placeholder="Scan or type barcode (e.g., 718020002996 or 8415-01-580-1341)" autocomplete="off" />
           <button type="submit" class="btn">Submit</button>
         </form>
 
         <div class="quick-tests">
           <span>Quick test:</span>
-          <button type="button" data-test="8415-01-580-1341">NSN 8415-01-580-1341</button>
-          <button type="button" data-test="718020551319">UPC 718020551319</button>
+          <button type="button" data-test="8415-01-580-1341">Uniform Med-Reg</button>
+          <button type="button" data-test="718020002996">Necktie UPC</button>
+          <button type="button" data-test="718020019819">Shoes 9D UPC</button>
           <button type="button" data-test="012345678905">Unknown UPC</button>
         </div>
       </div>
@@ -404,7 +401,7 @@
       <div class="card">
         <h2>
           <span>Inventory (<span id="itemCount">0</span>)</span>
-          <span style="display:flex; gap:0.4rem; flex-wrap:wrap;">
+          <span class="section-actions">
             <button id="addItemBtn" class="btn" type="button">+ Add Item</button>
             <button id="exportCsvBtn" class="btn secondary" type="button">Export CSV</button>
             <label class="btn secondary" style="cursor:pointer;">
@@ -425,25 +422,30 @@
       <div class="card">
         <h2><span>Active Cadets (<span id="cadetCount">0</span>)</span><button class="btn" id="addCadetBtn" type="button">+ Add Cadet</button></h2>
         <p class="small-note">Assign equipment to cadets and set their commissioning dates. Commissioning automatically archives their records when the app is opened on or after that date.</p>
-        <div id="cadetList"></div>
+        <div id="cadetList" class="catalog-grid"></div>
       </div>
     </section>
+
     <!-- BIN MANAGEMENT -->
     <section id="tab-bins" class="tab-panel">
       <div class="card">
         <h2><span>Storage Bins (<span id="binCount">0</span>)</span><button class="btn" id="addBinBtn" type="button">+ Add Bin</button></h2>
         <p class="small-note">Each bin has its own barcode. Scan a bin barcode to view its contents and make stock movements.</p>
-        <div class="row"><input id="binSearch" class="grow" placeholder="Search bins or scan a bin barcode"><button class="btn secondary" id="binSearchBtn">Open Bin</button></div>
+        <div class="row">
+          <input id="binSearch" class="grow" placeholder="Search bins or scan a bin barcode" />
+          <button class="btn secondary" id="binSearchBtn" type="button">Open Bin</button>
+        </div>
         <div id="binList" class="catalog-grid"></div>
         <div id="binDetail"></div>
       </div>
     </section>
+
     <!-- ARCHIVE -->
     <section id="tab-archive" class="tab-panel">
       <div class="card">
         <h2>Commissioning Archive</h2>
         <p class="small-note">Archived cadet and issue records are retained separately for 365 days after commissioning, then permanently purged. Archived equipment is never returned to active stock.</p>
-        <div id="archiveList"></div>
+        <div id="archiveList" class="catalog-grid"></div>
       </div>
     </section>
 
@@ -504,15 +506,15 @@
         </div>
         <div class="field">
           <label for="fAliases">Alias Barcodes (comma-separated, optional)</label>
-          <input id="fAliases" type="text" placeholder="e.g., 718020551319" />
+          <input id="fAliases" type="text" placeholder="e.g., 718020002996, 2F2203642373735000274D00" />
         </div>
         <div class="field">
           <label for="fName">Item Name</label>
-          <input id="fName" type="text" required placeholder="e.g., OCP Coat — Medium Regular" />
+          <input id="fName" type="text" required placeholder="e.g., NECKTIE (1 EA)" />
         </div>
         <div class="field">
           <label for="fLocation">Location / Bin</label>
-          <input id="fLocation" type="text" placeholder="e.g., A1-BIN-03" />
+          <input id="fLocation" type="text" placeholder="e.g., SHELF-A1" />
         </div>
         <div class="field">
           <label for="fQty">Quantity</label>
@@ -527,7 +529,7 @@
   </div>
 
   <script>
-    const STORAGE_ITEMS = "barcodeOps_items_v2";
+    const STORAGE_ITEMS = "barcodeOps_items_v3";
     const STORAGE_LOGS = "barcodeOps_logs_v2";
     const STORAGE_CADETS = "barcodeOps_cadets_v1";
     const STORAGE_BINS = "barcodeOps_bins_v1";
@@ -541,6 +543,20 @@
         name: "MEDIUM-REGULAR Uniform Item",
         location: "SHELF-A1",
         qty: 5
+      },
+      {
+        barcode: "8440013815531",
+        aliases: ["8440-01-381-5531", "718020002996", "2F2203642373735000274D00"],
+        name: "NECKTIE (1 EA)",
+        location: "SHELF-A1",
+        qty: 1
+      },
+      {
+        barcode: "8430014561822",
+        aliases: ["8430-01-456-1822", "718020019819", "2F2203755335839000046F61"],
+        name: "Shoes, Men's — 9D (1 EA)",
+        location: "SHELF-A1",
+        qty: 1
       }
     ];
 
@@ -624,8 +640,6 @@
         throw new Error("This browser does not support camera access.");
       }
 
-      // This is called directly from the Start Camera tap. On iPhone, asking
-      // for permission first also makes the real camera names available.
       const permissionStream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: { facingMode: { ideal: "environment" } }
@@ -657,8 +671,6 @@
           return `<option value="${escapeHtml(device.id)}">${escapeHtml(label)}</option>`;
         }).join("");
 
-        // Keep a user's explicit choice. Otherwise default to a camera
-        // identified as rear AFTER permission has exposed the device labels.
         const chosen =
           (preferredId && sorted.find((device) => device.id === preferredId)?.id) ||
           sorted.find((device) => scoreRearCamera(device) > 0)?.id ||
@@ -726,19 +738,13 @@
       setStatus("Requesting camera access...");
 
       try {
-        // On the first tap this permission request happens before any other
-        // asynchronous work, which is important for iOS Safari.
         await requestCameraPermission();
-
         await stopCamera();
 
         const preferredId = explicitDeviceId || select.value;
         const devices = await refreshCameras(preferredId);
-        const rearDevices = devices
-          .filter((device) => scoreRearCamera(device) > 0);
+        const rearDevices = devices.filter((device) => scoreRearCamera(device) > 0);
 
-        // A manually selected camera takes priority. On initial startup,
-        // prefer a positively identified rear camera instead of device[0].
         const candidates = [];
         const chosenId =
           (explicitDeviceId && devices.some((device) => device.id === explicitDeviceId) && explicitDeviceId) ||
@@ -752,19 +758,15 @@
           if (!candidates.includes(device.id)) candidates.push(device.id);
         }
 
-        // Last-resort browser facing-mode request for devices that do not
-        // expose usable camera IDs or labels.
         candidates.push({ facingMode: { exact: "environment" } });
         candidates.push({ facingMode: "environment" });
 
         const config = {
           fps: 10,
-          // A wider scan window is more reliable for long 1D product barcodes.
           qrbox: (viewfinderWidth, viewfinderHeight) => ({
             width: Math.min(420, Math.floor(viewfinderWidth * 0.92)),
             height: Math.min(190, Math.floor(viewfinderHeight * 0.55))
-          }),
-          aspectRatio: 2.0
+          })
         };
 
         let lastError = null;
@@ -817,18 +819,17 @@
       if (!code) return;
 
       const now = Date.now();
-      // Prevent one barcode held in front of the camera from repeatedly
-      // changing inventory. Move it out of frame before scanning it again.
       if (code === lastScanText && now - lastScanTime < 2500) return;
       lastScanText = code;
       lastScanTime = now;
 
-      const bin = bins.find(b => b.barcode === code || b.id === code);
+      const bin = bins.find((b) => normalizeCode(b.barcode) === normalizeCode(code) || b.id === code);
       if (bin) {
         openBin(bin.id);
         setStatus(`Opened bin ${escapeHtml(bin.name)} (${escapeHtml(bin.barcode)}).`, "ok");
         return;
       }
+
       const item = findItemByCode(code);
       if (!item) {
         setStatus(`Unknown barcode: <strong>${escapeHtml(code)}</strong>. Add its details below.`, "err");
@@ -861,11 +862,11 @@
       }
 
       if (scanMode === "IN" || scanMode === "OUT") {
-        const assignedBin=bins.find(b=>b.name===item.location||b.barcode===item.location);
-        if(assignedBin){
-          assignedBin.contents=assignedBin.contents||{};
-          const current=assignedBin.contents[item.barcode]||0;
-          assignedBin.contents[item.barcode]=scanMode==="IN"?current+1:Math.max(0,current-1);
+        const assignedBin = bins.find((b) => b.name === item.location || normalizeCode(b.barcode) === normalizeCode(item.location));
+        if (assignedBin) {
+          assignedBin.contents = assignedBin.contents || {};
+          const current = assignedBin.contents[item.barcode] || 0;
+          assignedBin.contents[item.barcode] = scanMode === "IN" ? current + 1 : Math.max(0, current - 1);
         }
       }
       saveData();
@@ -894,15 +895,22 @@
     }
 
     function renderInventory() {
-      const q=document.getElementById("searchInput").value.trim().toLowerCase();
-      const host=document.getElementById("inventoryBody");
-      const filtered=items.filter(i=>!q||[i.barcode,...(i.aliases||[]),i.name,i.location].join(" ").toLowerCase().includes(q));
-      document.getElementById("itemCount").textContent=filtered.length;
-      host.innerHTML=filtered.length?filtered.map(item=>`
-        <div class="catalog-card"><span class="pill">IN STOCK</span><h3>${escapeHtml(item.name)}</h3>
-        <div class="meta">Barcode: ${escapeHtml(item.barcode)}<br>Aliases: ${escapeHtml((item.aliases||[]).join(", ")||"—")}<br>Bin: ${escapeHtml(item.location||"Unassigned")}</div>
-        <div style="font-size:1.35rem;font-weight:800;margin:10px 0">${item.qty} <span style="font-size:.75rem;color:var(--muted);font-weight:400">available units</span></div>
-        <div class="section-actions"><button class="btn secondary" onclick="editItem('${escapeHtml(item.barcode)}')">Edit</button><button class="btn danger" onclick="deleteItem('${escapeHtml(item.barcode)}')">Delete</button></div></div>`).join(""):'<div class="empty-state">No inventory items match your search.</div>';
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const host = document.getElementById("inventoryBody");
+      const filtered = items.filter((i) => !q || [i.barcode, ...(i.aliases || []), i.name, i.location].join(" ").toLowerCase().includes(q));
+      document.getElementById("itemCount").textContent = String(filtered.length);
+      host.innerHTML = filtered.length ? filtered.map((item) => `
+        <div class="catalog-card">
+          <span class="pill">IN STOCK</span>
+          <h3>${escapeHtml(item.name)}</h3>
+          <div class="meta">Barcode: ${escapeHtml(item.barcode)}<br>Aliases: ${escapeHtml((item.aliases || []).join(", ") || "—")}<br>Bin: ${escapeHtml(item.location || "Unassigned")}</div>
+          <div style="font-size:1.35rem;font-weight:800;margin:10px 0">${item.qty} <span style="font-size:.75rem;color:var(--muted);font-weight:400">available units</span></div>
+          <div class="section-actions">
+            <button class="btn secondary" type="button" onclick="editItem('${escapeHtml(item.barcode)}')">Edit</button>
+            <button class="btn danger" type="button" onclick="deleteItem('${escapeHtml(item.barcode)}')">Delete</button>
+          </div>
+        </div>
+      `).join("") : '<div class="empty-state">No inventory items match your search.</div>';
     }
 
     function renderHistory() {
@@ -955,122 +963,245 @@
       renderInventory();
     };
 
-
     // ---- Cadets, bins, assignments, and retention archive ----
-    function saveExtended(){ saveData(); renderCadets(); renderBins(); renderArchive(); }
-    function renderCadets(){
-      const host=document.getElementById("cadetList"); if(!host)return;
-      document.getElementById("cadetCount").textContent=cadets.length;
-      host.innerHTML=cadets.length?cadets.map(c=>{
-        const gear=issued.filter(x=>x.cadetId===c.id);
-        return `<div class="catalog-card"><span class="pill">ACTIVE</span><h3>${escapeHtml(c.name)}</h3>
-          <div class="meta">ID: ${escapeHtml(c.id)}<br>Commission: ${escapeHtml(c.commissionDate||"Not set")}<br>Issued items: ${gear.length}</div>
-          <div class="section-actions" style="margin-top:10px"><button class="btn secondary" onclick="assignToCadet('${escapeHtml(c.id)}')">Issue Item</button><button class="btn secondary" onclick="editCadet('${escapeHtml(c.id)}')">Edit</button><button class="btn danger" onclick="commissionNow('${escapeHtml(c.id)}')">Commission Now</button></div></div>`;
-      }).join(""):'<div class="empty-state">No active cadets added.</div>';
+    function saveExtended() {
+      saveData();
+      renderCadets();
+      renderBins();
+      renderArchive();
     }
-    function renderBins(){
-      const host=document.getElementById("binList"); if(!host)return;
-      document.getElementById("binCount").textContent=bins.length;
-      host.innerHTML=bins.length?bins.map(b=>{
-        const contents=Object.values(b.contents||{}).reduce((a,n)=>a+n,0);
-        return `<div class="catalog-card"><span class="pill">BIN</span><h3>${escapeHtml(b.name)}</h3><div class="meta">Barcode: ${escapeHtml(b.barcode)}<br>${contents} item units</div><div class="section-actions" style="margin-top:10px"><button class="btn" onclick="openBin('${escapeHtml(b.id)}')">Open Bin</button><button class="btn secondary" onclick="printBin('${escapeHtml(b.id)}')">Label</button></div></div>`;
-      }).join(""):'<div class="empty-state">No bins created. Add a bin to get started.</div>';
-      if(activeBinId) renderBinDetail();
+
+    function renderCadets() {
+      const host = document.getElementById("cadetList");
+      if (!host) return;
+      document.getElementById("cadetCount").textContent = String(cadets.length);
+      host.innerHTML = cadets.length ? cadets.map((c) => {
+        const gear = issued.filter((x) => x.cadetId === c.id);
+        return `
+          <div class="catalog-card">
+            <span class="pill">ACTIVE</span>
+            <h3>${escapeHtml(c.name)}</h3>
+            <div class="meta">ID: ${escapeHtml(c.id)}<br>Commission: ${escapeHtml(c.commissionDate || "Not set")}<br>Issued items: ${gear.length}</div>
+            <div class="section-actions" style="margin-top:10px">
+              <button class="btn secondary" type="button" onclick="assignToCadet('${escapeHtml(c.id)}')">Issue Item</button>
+              <button class="btn secondary" type="button" onclick="editCadet('${escapeHtml(c.id)}')">Edit</button>
+              <button class="btn danger" type="button" onclick="commissionNow('${escapeHtml(c.id)}')">Commission Now</button>
+            </div>
+          </div>
+        `;
+      }).join("") : '<div class="empty-state">No active cadets added.</div>';
     }
-    function renderBinDetail(){
-      const b=bins.find(x=>x.id===activeBinId), host=document.getElementById("binDetail");
-      if(!host)return;if(!b){host.innerHTML="";return}
-      const rows=Object.entries(b.contents||{}).filter(([,q])=>q>0).map(([code,q])=>{
-        const item=items.find(i=>i.barcode===code);
-        return `<tr><td>${escapeHtml(item?.name||code)}</td><td>${escapeHtml(code)}</td><td>${q}</td></tr>`;
+
+    function renderBins() {
+      const host = document.getElementById("binList");
+      if (!host) return;
+      const q = (document.getElementById("binSearch")?.value || "").trim().toLowerCase();
+      const filtered = bins.filter((b) => !q || `${b.name} ${b.barcode}`.toLowerCase().includes(q));
+      document.getElementById("binCount").textContent = String(bins.length);
+      host.innerHTML = filtered.length ? filtered.map((b) => {
+        const contents = Object.values(b.contents || {}).reduce((a, n) => a + n, 0);
+        return `
+          <div class="catalog-card">
+            <span class="pill">BIN</span>
+            <h3>${escapeHtml(b.name)}</h3>
+            <div class="meta">Barcode: ${escapeHtml(b.barcode)}<br>${contents} item units</div>
+            <div class="section-actions" style="margin-top:10px">
+              <button class="btn" type="button" onclick="openBin('${escapeHtml(b.id)}')">Open Bin</button>
+              <button class="btn secondary" type="button" onclick="printBin('${escapeHtml(b.id)}')">Label</button>
+            </div>
+          </div>
+        `;
+      }).join("") : '<div class="empty-state">No bins created. Add a bin to get started.</div>';
+      if (activeBinId) renderBinDetail();
+    }
+
+    function renderBinDetail() {
+      const b = bins.find((x) => x.id === activeBinId);
+      const host = document.getElementById("binDetail");
+      if (!host) return;
+      if (!b) { host.innerHTML = ""; return; }
+      const rows = Object.entries(b.contents || {}).filter(([, q]) => q > 0).map(([code, q]) => {
+        const item = items.find((i) => i.barcode === code);
+        return `<tr><td>${escapeHtml(item?.name || code)}</td><td>${escapeHtml(code)}</td><td>${q}</td></tr>`;
       }).join("");
-      host.innerHTML=`<div class="card" style="margin-top:16px"><h2>${escapeHtml(b.name)} <span class="pill">${escapeHtml(b.barcode)}</span></h2>
-        <div class="section-actions"><select id="binItemSelect" class="grow">${items.map(i=>`<option value="${escapeHtml(i.barcode)}">${escapeHtml(i.name)} (${escapeHtml(i.barcode)})</option>`).join("")}</select><input id="binQty" type="number" min="1" value="1" style="width:80px"><select id="binAction"><option value="add">Add stock</option><option value="remove">Remove stock</option><option value="issue">Issue to cadet</option></select><select id="binCadet" class="grow"><option value="">Select cadet (for issue)</option>${cadets.map(c=>`<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("")}</select><button class="btn" onclick="applyBinMove()">Apply</button></div>
-        <table class="data-table"><thead><tr><th>Item</th><th>Barcode</th><th>Qty</th></tr></thead><tbody>${rows||'<tr><td colspan="3" class="empty-state">This bin is empty.</td></tr>'}</tbody></table></div>`;
+      host.innerHTML = `
+        <div class="card" style="margin-top:16px">
+          <h2>${escapeHtml(b.name)} <span class="pill">${escapeHtml(b.barcode)}</span></h2>
+          <div class="section-actions" style="margin-bottom:10px">
+            <select id="binItemSelect" class="grow">${items.map((i) => `<option value="${escapeHtml(i.barcode)}">${escapeHtml(i.name)} (${escapeHtml(i.barcode)})</option>`).join("")}</select>
+            <input id="binQty" type="number" min="1" value="1" style="width:80px">
+            <select id="binAction"><option value="add">Add stock</option><option value="remove">Remove stock</option><option value="issue">Issue to cadet</option></select>
+            <select id="binCadet" class="grow"><option value="">Select cadet (for issue)</option>${cadets.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("")}</select>
+            <button class="btn" type="button" onclick="applyBinMove()">Apply</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Item</th><th>Barcode</th><th>Qty</th></tr></thead>
+              <tbody>${rows || '<tr><td colspan="3" class="empty-state">This bin is empty.</td></tr>'}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
     }
-    function renderArchive(){
-      const host=document.getElementById("archiveList");if(!host)return;
-      host.innerHTML=archive.length?archive.map(a=>`<div class="catalog-card"><span class="pill">ARCHIVED</span><h3>${escapeHtml(a.name)}</h3><div class="meta">Commissioned: ${escapeHtml(a.commissionDate)}<br>Archive expires: ${escapeHtml(a.expiresAt)}<br>Issued records: ${(a.issued||[]).length}</div></div>`).join(""):'<div class="empty-state">No archived cadets.</div>';
+
+    function renderArchive() {
+      const host = document.getElementById("archiveList");
+      if (!host) return;
+      host.innerHTML = archive.length ? archive.map((a) => `
+        <div class="catalog-card">
+          <span class="pill">ARCHIVED</span>
+          <h3>${escapeHtml(a.name)}</h3>
+          <div class="meta">Commissioned: ${escapeHtml(a.commissionDate)}<br>Archive expires: ${escapeHtml(a.expiresAt)}<br>Issued records: ${(a.issued || []).length}</div>
+        </div>
+      `).join("") : '<div class="empty-state">No archived cadets.</div>';
     }
-    function purgeExpiredArchive(){
-      const now=Date.now(), before=archive.length;
-      archive=archive.filter(a=>new Date(a.expiresAt).getTime()>now);
-      if(archive.length!==before)saveData();
+
+    function purgeExpiredArchive() {
+      const now = Date.now();
+      const before = archive.length;
+      archive = archive.filter((a) => new Date(a.expiresAt).getTime() > now);
+      if (archive.length !== before) saveData();
     }
-    function runCommissioningSweep(){
+
+    function runCommissioningSweep() {
       purgeExpiredArchive();
-      const today=new Date().toISOString().slice(0,10);
-      cadets.filter(c=>c.commissionDate && c.commissionDate<=today).forEach(c=>commissionCadet(c.id));
+      const today = new Date().toISOString().slice(0, 10);
+      cadets.filter((c) => c.commissionDate && c.commissionDate <= today).forEach((c) => commissionCadet(c.id));
     }
-    function commissionCadet(id){
-      const idx=cadets.findIndex(c=>c.id===id);if(idx<0)return;
-      const c=cadets[idx], records=issued.filter(x=>x.cadetId===id);
-      const commissionedAt=new Date();
-      const commissionDate=c.commissionDate||commissionedAt.toISOString().slice(0,10);
-      const expires=new Date(new Date(commissionDate+"T00:00:00").getTime()+365*86400000);
-      archive.unshift({id:c.id,name:c.name,commissionDate,archivedAt:commissionedAt.toISOString(),expiresAt:expires.toISOString(),issued:records.map(x=>({...x}))});
-      issued=issued.filter(x=>x.cadetId!==id);
-      cadets.splice(idx,1);
-      addLog("COMMISSION",id,c.name,`Archived ${records.length} issue records; equipment retained`);
+
+    function commissionCadet(id) {
+      const idx = cadets.findIndex((c) => c.id === id);
+      if (idx < 0) return;
+      const c = cadets[idx];
+      const records = issued.filter((x) => x.cadetId === id);
+      const commissionedAt = new Date();
+      const commissionDate = c.commissionDate || commissionedAt.toISOString().slice(0, 10);
+      const expires = new Date(new Date(commissionDate + "T00:00:00").getTime() + 365 * 86400000);
+      archive.unshift({
+        id: c.id,
+        name: c.name,
+        commissionDate,
+        archivedAt: commissionedAt.toISOString(),
+        expiresAt: expires.toISOString(),
+        issued: records.map((x) => ({ ...x }))
+      });
+      issued = issued.filter((x) => x.cadetId !== id);
+      cadets.splice(idx, 1);
+      addLog("COMMISSION", id, c.name, `Archived ${records.length} issue records; equipment retained`);
       saveExtended();
     }
-    window.commissionNow=id=>{const c=cadets.find(x=>x.id===id);if(c&&confirm(`Commission ${c.name} now? Their issued items will be removed from active tracking, not returned to stock. Records will be archived for 365 days.`))commissionCadet(id)};
-    window.editCadet=id=>{
-      const c=cadets.find(x=>x.id===id);if(!c)return;
-      const name=prompt("Cadet name:",c.name);if(name===null)return;
-      const date=prompt("Commissioning date (YYYY-MM-DD):",c.commissionDate||"");if(date===null)return;
-      c.name=name.trim();c.commissionDate=date.trim();saveExtended();runCommissioningSweep();
-    };
-    document.getElementById("addCadetBtn")?.addEventListener("click",()=>{
-      const name=prompt("Cadet full name:");if(!name?.trim())return;
-      const id=prompt("Cadet ID (unique):");if(!id?.trim()||cadets.some(c=>c.id===id.trim())){alert("Enter a unique cadet ID.");return}
-      const date=prompt("Commissioning date (YYYY-MM-DD; optional):","");if(date===null)return;
-      cadets.push({id:id.trim(),name:name.trim(),commissionDate:date.trim()});saveExtended();runCommissioningSweep();
-    });
-    window.assignToCadet=id=>{
-      const c=cadets.find(x=>x.id===id);if(!c)return;
-      const code=prompt("Item barcode to issue:");if(!code)return;
-      const item=findItemByCode(code);if(!item){alert("Item barcode not found.");return}
-      const bin=bins.find(b=>(b.contents||{})[item.barcode]>0);
-      if(!bin){alert("No available quantity for this item is recorded in a bin. Add it to a bin first.");return}
-      const qty=Math.max(1,parseInt(prompt("Quantity to issue:","1"),10)||1);
-      if((bin.contents[item.barcode]||0)<qty){alert("Not enough stock in that bin.");return}
-      bin.contents[item.barcode]-=qty;item.qty=Math.max(0,item.qty-qty);
-      issued.push({cadetId:c.id,cadetName:c.name,barcode:item.barcode,itemName:item.name,qty,issuedAt:new Date().toISOString(),binId:bin.id});
-      addLog("ISSUE",item.barcode,`${item.name} → ${c.name}`,`-${qty}`);
-      saveExtended();renderInventory();
-    };
-    window.openBin=id=>{activeBinId=id;document.querySelector('[data-tab="bins"]').click();renderBinDetail()};
-    window.printBin=id=>{
-      const b=bins.find(x=>x.id===id);if(!b)return;
-      document.getElementById("genValue").value=b.barcode;document.querySelector('[data-tab="generator"]').click();generateBarcode();
-    };
-    window.applyBinMove=()=>{
-      const b=bins.find(x=>x.id===activeBinId);if(!b)return;
-      const code=document.getElementById("binItemSelect")?.value, qty=Math.max(1,parseInt(document.getElementById("binQty")?.value,10)||1);
-      const action=document.getElementById("binAction")?.value, item=items.find(i=>i.barcode===code);
-      if(!item){alert("Select an item.");return}
-      b.contents=b.contents||{};const current=b.contents[code]||0;
-      if(action==="add"){b.contents[code]=current+qty;item.qty+=qty;addLog("BIN IN",code,item.name,`+${qty}`)}
-      if(action==="remove"){if(current<qty||item.qty<qty){alert("Not enough quantity in this bin.");return}b.contents[code]=current-qty;item.qty-=qty;addLog("BIN OUT",code,item.name,`-${qty}`)}
-      if(action==="issue"){
-        const cadetId=document.getElementById("binCadet").value,c=cadets.find(x=>x.id===cadetId);
-        if(!c){alert("Select a cadet.");return}if(current<qty||item.qty<qty){alert("Not enough quantity in this bin.");return}
-        b.contents[code]=current-qty;item.qty-=qty;
-        issued.push({cadetId:c.id,cadetName:c.name,barcode:code,itemName:item.name,qty,issuedAt:new Date().toISOString(),binId:b.id});
-        addLog("ISSUE",code,`${item.name} → ${c.name}`,`-${qty}`);
+
+    window.commissionNow = (id) => {
+      const c = cadets.find((x) => x.id === id);
+      if (c && confirm(`Commission ${c.name} now? Their issued items will be removed from active tracking, not returned to stock. Records will be archived for 365 days.`)) {
+        commissionCadet(id);
       }
-      saveExtended();renderInventory();renderHistory();
     };
-    document.getElementById("addBinBtn")?.addEventListener("click",()=>{
-      const name=prompt("Bin name (e.g. A1-03):");if(!name?.trim())return;
-      const barcode=prompt("Unique bin barcode:",`BIN-${name.trim().toUpperCase().replace(/[^A-Z0-9]+/g,"-")}`);if(!barcode?.trim())return;
-      if(bins.some(b=>b.barcode===barcode.trim())){alert("That bin barcode already exists.");return}
-      bins.push({id:"bin-"+Date.now(),name:name.trim(),barcode:barcode.trim(),contents:{}});saveExtended();
+
+    window.editCadet = (id) => {
+      const c = cadets.find((x) => x.id === id);
+      if (!c) return;
+      const name = prompt("Cadet name:", c.name);
+      if (name === null) return;
+      const date = prompt("Commissioning date (YYYY-MM-DD):", c.commissionDate || "");
+      if (date === null) return;
+      c.name = name.trim();
+      c.commissionDate = date.trim();
+      saveExtended();
+      runCommissioningSweep();
+    };
+
+    document.getElementById("addCadetBtn")?.addEventListener("click", () => {
+      const name = prompt("Cadet full name:");
+      if (!name?.trim()) return;
+      const id = prompt("Cadet ID (unique):");
+      if (!id?.trim() || cadets.some((c) => c.id === id.trim())) { alert("Enter a unique cadet ID."); return; }
+      const date = prompt("Commissioning date (YYYY-MM-DD; optional):", "");
+      if (date === null) return;
+      cadets.push({ id: id.trim(), name: name.trim(), commissionDate: date.trim() });
+      saveExtended();
+      runCommissioningSweep();
     });
-    document.getElementById("binSearchBtn")?.addEventListener("click",()=>{
-      const code=document.getElementById("binSearch").value.trim(),b=bins.find(x=>x.barcode===code||x.name.toLowerCase()===code.toLowerCase());
-      if(b)openBin(b.id);else alert("Bin not found.");
+
+    window.assignToCadet = (id) => {
+      const c = cadets.find((x) => x.id === id);
+      if (!c) return;
+      const code = prompt("Item barcode to issue:");
+      if (!code) return;
+      const item = findItemByCode(code);
+      if (!item) { alert("Item barcode not found."); return; }
+      const bin = bins.find((b) => (b.contents || {})[item.barcode] > 0);
+      if (!bin) { alert("No available quantity for this item is recorded in a bin. Add it to a bin first."); return; }
+      const qty = Math.max(1, parseInt(prompt("Quantity to issue:", "1"), 10) || 1);
+      if ((bin.contents[item.barcode] || 0) < qty) { alert("Not enough stock in that bin."); return; }
+      bin.contents[item.barcode] -= qty;
+      item.qty = Math.max(0, item.qty - qty);
+      issued.push({ cadetId: c.id, cadetName: c.name, barcode: item.barcode, itemName: item.name, qty, issuedAt: new Date().toISOString(), binId: bin.id });
+      addLog("ISSUE", item.barcode, `${item.name} → ${c.name}`, `-${qty}`);
+      saveExtended();
+      renderInventory();
+      renderHistory();
+    };
+
+    window.openBin = (id) => {
+      activeBinId = id;
+      document.querySelector('[data-tab="bins"]').click();
+      renderBinDetail();
+    };
+
+    window.printBin = (id) => {
+      const b = bins.find((x) => x.id === id);
+      if (!b) return;
+      document.getElementById("genValue").value = b.barcode;
+      document.querySelector('[data-tab="generator"]').click();
+      generateBarcode();
+    };
+
+    window.applyBinMove = () => {
+      const b = bins.find((x) => x.id === activeBinId);
+      if (!b) return;
+      const code = document.getElementById("binItemSelect")?.value;
+      const qty = Math.max(1, parseInt(document.getElementById("binQty")?.value, 10) || 1);
+      const action = document.getElementById("binAction")?.value;
+      const item = items.find((i) => i.barcode === code);
+      if (!item) { alert("Select an item."); return; }
+      b.contents = b.contents || {};
+      const current = b.contents[code] || 0;
+      if (action === "add") { b.contents[code] = current + qty; item.qty += qty; addLog("BIN IN", code, item.name, `+${qty}`); }
+      if (action === "remove") {
+        if (current < qty || item.qty < qty) { alert("Not enough quantity in this bin."); return; }
+        b.contents[code] = current - qty; item.qty -= qty; addLog("BIN OUT", code, item.name, `-${qty}`);
+      }
+      if (action === "issue") {
+        const cadetId = document.getElementById("binCadet").value;
+        const c = cadets.find((x) => x.id === cadetId);
+        if (!c) { alert("Select a cadet."); return; }
+        if (current < qty || item.qty < qty) { alert("Not enough quantity in this bin."); return; }
+        b.contents[code] = current - qty; item.qty -= qty;
+        issued.push({ cadetId: c.id, cadetName: c.name, barcode: code, itemName: item.name, qty, issuedAt: new Date().toISOString(), binId: b.id });
+        addLog("ISSUE", code, `${item.name} → ${c.name}`, `-${qty}`);
+      }
+      saveExtended();
+      renderInventory();
+      renderHistory();
+    };
+
+    document.getElementById("addBinBtn")?.addEventListener("click", () => {
+      const name = prompt("Bin name (e.g. A1-03):");
+      if (!name?.trim()) return;
+      const barcode = prompt("Unique bin barcode:", `BIN-${name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-")}`);
+      if (!barcode?.trim()) return;
+      if (bins.some((b) => b.barcode === barcode.trim())) { alert("That bin barcode already exists."); return; }
+      bins.push({ id: "bin-" + Date.now(), name: name.trim(), barcode: barcode.trim(), contents: {} });
+      saveExtended();
+    });
+
+    document.getElementById("binSearch")?.addEventListener("input", renderBins);
+    document.getElementById("binSearchBtn")?.addEventListener("click", () => {
+      const code = document.getElementById("binSearch").value.trim();
+      const b = bins.find((x) => normalizeCode(x.barcode) === normalizeCode(code) || x.name.toLowerCase() === code.toLowerCase());
+      if (b) openBin(b.id);
+      else alert("Bin not found.");
     });
 
     // ---- Barcode Generator ----
@@ -1096,13 +1227,7 @@
     function exportCsv() {
       const header = "barcode,aliases,name,location,qty";
       const rows = items.map((i) =>
-        [
-          i.barcode,
-          (i.aliases || []).join(";"),
-          i.name,
-          i.location || "",
-          i.qty
-        ]
+        [i.barcode, (i.aliases || []).join(";"), i.name, i.location || "", i.qty]
           .map((v) => `"${String(v).replace(/"/g, '""')}"`)
           .join(",")
       );
@@ -1214,7 +1339,6 @@
       const name = document.getElementById("fName").value.trim();
       const location = document.getElementById("fLocation").value.trim();
       const qty = Math.max(0, parseInt(document.getElementById("fQty").value, 10) || 0);
-      const binId = bins.find(b => b.name === location || b.barcode === location)?.id || "";
 
       if (editingOriginalBarcode) {
         const idx = items.findIndex((i) => i.barcode === editingOriginalBarcode);
@@ -1231,11 +1355,11 @@
         }
       }
 
-      const savedItem=items.find(i=>i.barcode===barcode);
-      const targetBin=bins.find(b=>b.name===location||b.barcode===location);
-      if(targetBin && savedItem && !Object.values(targetBin.contents||{}).some((v)=>v>0) && qty>0){
-        targetBin.contents=targetBin.contents||{};
-        targetBin.contents[savedItem.barcode]=(targetBin.contents[savedItem.barcode]||0)+qty;
+      const savedItem = items.find((i) => i.barcode === barcode);
+      const targetBin = bins.find((b) => b.name === location || normalizeCode(b.barcode) === normalizeCode(location));
+      if (targetBin && savedItem && !Object.values(targetBin.contents || {}).some((v) => v > 0) && qty > 0) {
+        targetBin.contents = targetBin.contents || {};
+        targetBin.contents[savedItem.barcode] = (targetBin.contents[savedItem.barcode] || 0) + qty;
       }
       saveExtended();
       renderInventory();
@@ -1264,10 +1388,6 @@
     renderBins();
     renderArchive();
     generateBarcode();
-    // Camera names are intentionally loaded after the user taps Start Camera.
-    // iOS Safari often hides lens labels until camera permission is granted.
-    document.getElementById("cameraSelect").innerHTML =
-      `<option value="">Tap Start Camera to detect lenses</option>`;
   </script>
 </body>
 </html>
