@@ -2,40 +2,46 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Barcode Ops — Inventory &amp; Scanner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <style>
     :root {
-      --bg: #0b1f3a;
-      --bg-deep: #071528;
-      --card: #12294a;
-      --card-border: #23416e;
-      --primary: #00308f;
-      --accent: #f15a24;
-      --gold: #ffb020;
-      --text: #f3f6fa;
-      --muted: #9eb3d1;
-      --ok: #2ecc71;
-      --err: #ff5c5c;
+      --navy: #00308F;
+      --deep-blue: #00205B;
+      --dark-navy: #071A33;
+      --orange: #F15A24;
+      --text: #172033;
+      --muted: #667085;
+      --border: #D9E0EA;
+      --light-bg: #F4F7FA;
+      --ok: #17703c;
+      --err: #c0392b;
+      --ok-text: #14532d;
+      --err-text: #7f1d1d;
+      --pill-bg: #E8EEF9;
+      --brand-sub: #dfe7f5;
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: linear-gradient(180deg, var(--bg-deep) 0%, var(--bg) 100%);
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--light-bg);
       color: var(--text);
       min-height: 100vh;
       padding-bottom: 3rem;
     }
 
     header {
-      background: rgba(7, 21, 40, 0.92);
-      border-bottom: 2px solid var(--accent);
+      background: var(--dark-navy);
+      border-bottom: 3px solid var(--navy);
       padding: 0.9rem 1rem;
       position: sticky;
       top: 0;
@@ -56,18 +62,27 @@
     .brand-badge {
       width: 34px;
       height: 34px;
-      border-radius: 8px;
-      background: var(--accent);
+      border-radius: 0;
+      background: var(--orange);
       display: grid;
       place-items: center;
-      font-weight: 800;
-      color: #fff;
-      font-size: 0.95rem;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 700;
+      color: var(--dark-navy);
+      font-size: 0.8rem;
       letter-spacing: 0.5px;
     }
 
-    .brand h1 { font-size: 1.1rem; font-weight: 700; }
-    .brand p { font-size: 0.75rem; color: var(--muted); }
+    .brand h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .brand p { font-size: 0.75rem; color: var(--brand-sub); }
 
     nav {
       display: flex;
@@ -76,20 +91,30 @@
     }
 
     .tab-btn {
-      background: var(--card);
-      color: var(--muted);
-      border: 1px solid var(--card-border);
+      background: transparent;
+      color: var(--brand-sub);
+      border: 0;
+      border-bottom: 3px solid transparent;
+      border-radius: 0;
       padding: 0.45rem 0.8rem;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
       cursor: pointer;
+      transition: color 0.2s ease, background 0.2s ease;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: #fff;
     }
 
     .tab-btn.active {
-      background: var(--accent);
+      background: rgba(255, 255, 255, 0.07);
       color: #fff;
-      border-color: var(--accent);
+      border-bottom-color: var(--orange);
     }
 
     main {
@@ -102,18 +127,23 @@
     .tab-panel.active { display: block; }
 
     .card {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 0;
       padding: 1rem;
       margin-bottom: 1rem;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      box-shadow: none;
     }
 
+    /* Short orange accent under the heading (drawn as a background so the flex layout is kept) */
     .card h2 {
+      font-family: 'Orbitron', sans-serif;
       font-size: 1rem;
+      font-weight: 700;
+      color: var(--navy);
       margin-bottom: 0.75rem;
-      color: var(--gold);
+      padding-bottom: 0.45rem;
+      background: linear-gradient(var(--orange), var(--orange)) no-repeat left bottom / 48px 3px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -129,19 +159,19 @@
     }
 
     .mode-btn {
-      background: var(--bg-deep);
+      background: #fff;
       color: var(--muted);
-      border: 1px solid var(--card-border);
+      border: 1px solid var(--border);
       padding: 0.6rem 0.5rem;
-      border-radius: 10px;
+      border-radius: 0;
       font-weight: 700;
       cursor: pointer;
       font-size: 0.85rem;
     }
 
-    .mode-btn.active[data-mode="IN"] { background: #1c5f3b; color: #fff; border-color: var(--ok); }
-    .mode-btn.active[data-mode="OUT"] { background: #6b2424; color: #fff; border-color: var(--err); }
-    .mode-btn.active[data-mode="LOOKUP"] { background: var(--primary); color: #fff; border-color: #4f86f7; }
+    .mode-btn.active[data-mode="IN"] { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .mode-btn.active[data-mode="OUT"] { background: var(--err); color: #fff; border-color: var(--err); }
+    .mode-btn.active[data-mode="LOOKUP"] { background: var(--navy); color: #fff; border-color: var(--navy); }
 
     .row {
       display: flex;
@@ -153,49 +183,76 @@
     input, select, button { font: inherit; }
 
     input, select {
-      background: var(--bg-deep);
+      background: #fff;
       color: var(--text);
-      border: 1px solid var(--card-border);
-      border-radius: 8px;
+      border: 1px solid var(--border);
+      border-radius: 0;
       padding: 0.55rem 0.7rem;
       font-size: 0.95rem;
     }
 
     input:focus, select:focus {
-      outline: 2px solid var(--accent);
+      outline: 2px solid var(--orange);
       outline-offset: 1px;
     }
 
     .grow { flex: 1 1 200px; min-width: 0; }
 
     .btn {
-      background: var(--accent);
+      display: inline-block;
+      background: var(--navy);
       color: #fff;
-      border: none;
-      border-radius: 8px;
+      border: 1px solid var(--navy);
+      border-radius: 0;
       padding: 0.55rem 0.95rem;
+      font-family: 'Orbitron', sans-serif;
       font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
       cursor: pointer;
-      font-size: 0.9rem;
+      font-size: 0.75rem;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: var(--dark-navy);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     .btn.secondary {
-      background: var(--bg-deep);
-      border: 1px solid var(--card-border);
-      color: var(--text);
+      background: #fff;
+      border: 1px solid var(--navy);
+      color: var(--navy);
+    }
+
+    .btn.secondary:hover:not(:disabled) {
+      background: var(--light-bg);
+      border-color: var(--navy);
+      color: var(--navy);
     }
 
     .btn.danger {
-      background: #8f2222;
+      background: var(--err);
+      border-color: var(--err);
       color: #fff;
+    }
+
+    .btn.danger:hover:not(:disabled) {
+      background: #a93226;
+      border-color: #a93226;
     }
 
     #reader-wrap {
       position: relative;
       background: #000;
-      border-radius: 12px;
+      border-radius: 0;
       overflow: hidden;
-      border: 2px solid var(--card-border);
+      border: 2px solid var(--border);
       margin-bottom: 0.75rem;
       min-height: 220px;
       display: grid;
@@ -223,17 +280,17 @@
 
     .status-box {
       padding: 0.65rem 0.8rem;
-      border-radius: 8px;
-      background: var(--bg-deep);
-      border: 1px solid var(--card-border);
+      border-radius: 0;
+      background: var(--light-bg);
+      border: 1px solid var(--border);
       font-size: 0.88rem;
       color: var(--muted);
       margin-bottom: 0.75rem;
       word-break: break-word;
     }
 
-    .status-box.ok { border-color: var(--ok); color: #b8f5d1; }
-    .status-box.err { border-color: var(--err); color: #ffc1c1; }
+    .status-box.ok { border-color: var(--ok); color: var(--ok-text); }
+    .status-box.err { border-color: var(--err); color: var(--err-text); }
 
     table {
       width: 100%;
@@ -244,27 +301,37 @@
     th, td {
       text-align: left;
       padding: 0.55rem 0.5rem;
-      border-bottom: 1px solid var(--card-border);
+      border-bottom: 1px solid var(--border);
       vertical-align: top;
     }
 
-    th { color: var(--gold); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.4px; }
+    th {
+      color: var(--navy);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      border-bottom: 2px solid var(--navy);
+    }
 
     .table-wrap { overflow-x: auto; }
 
     .pill {
       display: inline-block;
-      border-radius: 20px;
+      border-radius: 2px;
       padding: 3px 8px;
-      background: #183a61;
-      color: #cfe1ff;
+      background: var(--pill-bg);
+      color: var(--navy);
       font-size: 0.72rem;
+      font-weight: 500;
     }
 
     .svg-preview {
       background: #fff;
+      border: 1px solid var(--border);
       padding: 1rem;
-      border-radius: 10px;
+      border-radius: 0;
       text-align: center;
       margin: 0.75rem 0;
       overflow-x: auto;
@@ -273,7 +340,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.7);
+      background: rgba(7, 26, 51, 0.7);
       display: none;
       align-items: center;
       justify-content: center;
@@ -284,19 +351,27 @@
     .modal-backdrop.open { display: flex; }
 
     .modal {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 14px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 0;
       padding: 1.1rem;
       width: 100%;
       max-width: 440px;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
     }
 
-    .modal h3 { color: var(--gold); margin-bottom: 0.75rem; }
+    .modal h3 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1rem;
+      color: var(--navy);
+      margin-bottom: 0.75rem;
+    }
 
     .field { margin-bottom: 0.7rem; }
     .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
     .field input { width: 100%; }
+    .field select { width: 100%; }
 
     .quick-tests {
       display: flex;
@@ -308,30 +383,77 @@
     }
 
     .quick-tests button {
-      background: var(--bg-deep);
-      border: 1px solid var(--card-border);
-      color: var(--text);
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--navy);
       padding: 0.3rem 0.55rem;
-      border-radius: 6px;
+      border-radius: 0;
       cursor: pointer;
       font-size: 0.78rem;
     }
 
+    .quick-tests button:hover { background: var(--light-bg); }
+
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-    .catalog-card { background: #0b1f3a; border: 1px solid var(--card-border); border-radius: 12px; padding: 14px; }
-    .catalog-card h3 { font-size: 0.98rem; margin: 8px 0; color: #fff; }
+    .catalog-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--orange);
+      border-radius: 0;
+      padding: 14px;
+      box-shadow: none;
+    }
+    .catalog-card h3 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.85rem;
+      margin: 8px 0;
+      color: var(--navy);
+      word-break: break-word;
+    }
     .catalog-card .meta { font-size: 0.8rem; color: var(--muted); line-height: 1.6; word-break: break-word; }
     .section-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    .data-table th, .data-table td { padding: 9px; border-bottom: 1px solid var(--card-border); text-align: left; }
+    .data-table th, .data-table td { padding: 9px; border-bottom: 1px solid var(--border); text-align: left; }
+    .data-table th { border-bottom: 2px solid var(--navy); }
     .empty-state { padding: 18px; text-align: center; color: var(--muted); }
     .small-note { font-size: 0.78rem; color: var(--muted); line-height: 1.5; margin-bottom: 0.6rem; }
+
+    .inv-qty { display: flex; align-items: baseline; gap: 0.4rem; margin: 0.5rem 0; }
+    .inv-qty-num { font-family: 'Orbitron', sans-serif; font-size: 2rem; font-weight: 700; color: var(--navy); line-height: 1; }
+    .inv-qty-label { font-size: 0.78rem; color: var(--muted); }
+    .inv-details { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.6rem; padding-top: 0.4rem; border-top: 1px solid var(--border); }
+    .inv-details summary { cursor: pointer; color: var(--navy); font-weight: 500; }
+    .inv-details .meta { margin-top: 0.4rem; line-height: 1.6; word-break: break-word; }
 
     @media (max-width: 600px) {
       .catalog-grid { grid-template-columns: 1fr 1fr; }
       .catalog-card { padding: 10px; }
       .data-table { font-size: 0.75rem; }
     }
+
+    @media (max-width: 480px) {
+      .card h2 { flex-direction: column; align-items: stretch; }
+    }
+
+    @media (max-width: 420px) {
+      .catalog-grid { grid-template-columns: 1fr; }
+      .section-actions .btn { padding: 0.45rem 0.6rem; font-size: 0.62rem; }
+    }
+
+    /* File pickers stay in the accessibility tree and keyboard focus order; the label is the visible, operable control. */
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      margin: -1px;
+      padding: 0;
+      border: 0;
+    }
+    label.btn[tabindex]:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
   </style>
 </head>
 <body>
@@ -340,7 +462,7 @@
       <div class="brand-badge">BO</div>
       <div>
         <h1>Barcode Ops</h1>
-        <p>Inventory, Cadets, Bins &amp; Barcode Tools</p>
+        <p>Det 842 · Logistics &amp; Assets</p>
       </div>
     </div>
     <nav>
@@ -348,7 +470,6 @@
       <button class="tab-btn" data-tab="inventory">Inventory</button>
       <button class="tab-btn" data-tab="cadets">Cadets</button>
       <button class="tab-btn" data-tab="bins">Bins</button>
-      <button class="tab-btn" data-tab="archive">Archive</button>
       <button class="tab-btn" data-tab="history">History</button>
       <button class="tab-btn" data-tab="generator">Generator</button>
     </nav>
@@ -382,7 +503,7 @@
         </div>
 
         <form id="manualForm" class="row">
-          <input id="manualCode" class="grow" type="text" placeholder="Scan or type barcode (e.g., 718020002996 or 8415-01-580-1341)" autocomplete="off" />
+          <input id="manualCode" class="grow" type="text" aria-label="Barcode to look up" placeholder="Scan or type barcode (e.g., 718020002996 or 8415-01-580-1341)" autocomplete="off" />
           <button type="submit" class="btn">Submit</button>
         </form>
 
@@ -404,15 +525,16 @@
           <span class="section-actions">
             <button id="addItemBtn" class="btn" type="button">+ Add Item</button>
             <button id="exportCsvBtn" class="btn secondary" type="button">Export CSV</button>
-            <label class="btn secondary" style="cursor:pointer;">
+            <label class="btn secondary" style="cursor:pointer; position:relative;" tabindex="0" role="button">
               Import CSV
-              <input id="importCsvInput" type="file" accept=".csv" style="display:none;" />
+              <input id="importCsvInput" class="visually-hidden" type="file" accept=".csv" aria-label="Import inventory CSV file" />
             </label>
           </span>
         </h2>
         <div class="row">
-          <input id="searchInput" class="grow" type="text" placeholder="Filter by barcode, alias, name, or location..." />
+          <input id="searchInput" class="grow" type="text" aria-label="Filter inventory" placeholder="Filter by barcode, alias, name, size, location or other fields..." />
         </div>
+        <div id="inventoryStatus" class="status-box" style="display:none"></div>
         <div class="catalog-grid" id="inventoryBody"></div>
       </div>
     </section>
@@ -420,8 +542,20 @@
     <!-- CADET MANAGEMENT -->
     <section id="tab-cadets" class="tab-panel">
       <div class="card">
-        <h2><span>Active Cadets (<span id="cadetCount">0</span>)</span><button class="btn" id="addCadetBtn" type="button">+ Add Cadet</button></h2>
-        <p class="small-note">Assign equipment to cadets and set their commissioning dates. Commissioning automatically archives their records when the app is opened on or after that date.</p>
+        <h2>
+          <span>Active Cadets (<span id="cadetCount">0</span>)</span>
+          <span class="section-actions">
+            <button class="btn" id="addCadetBtn" type="button">+ Add Cadet</button>
+            <button id="exportCadetsBtn" class="btn secondary" type="button">Export CSV</button>
+            <button id="cadetTemplateBtn" class="btn secondary" type="button">Template</button>
+            <label class="btn secondary" style="cursor:pointer; position:relative;" tabindex="0" role="button">
+              Import CSV
+              <input id="importCadetsInput" class="visually-hidden" type="file" accept=".csv" aria-label="Import cadets CSV file" />
+            </label>
+          </span>
+        </h2>
+        <p class="small-note">Import a CSV with name, AS level and commission date. AS levels advance automatically every school year (Aug 1). Cadets are removed, with their issued uniform items, once their commission date arrives.</p>
+        <div id="cadetStatus" class="status-box" style="display:none"></div>
         <div id="cadetList" class="catalog-grid"></div>
       </div>
     </section>
@@ -432,20 +566,11 @@
         <h2><span>Storage Bins (<span id="binCount">0</span>)</span><button class="btn" id="addBinBtn" type="button">+ Add Bin</button></h2>
         <p class="small-note">Each bin has its own barcode. Scan a bin barcode to view its contents and make stock movements.</p>
         <div class="row">
-          <input id="binSearch" class="grow" placeholder="Search bins or scan a bin barcode" />
+          <input id="binSearch" class="grow" aria-label="Search bins" placeholder="Search bins or scan a bin barcode" />
           <button class="btn secondary" id="binSearchBtn" type="button">Open Bin</button>
         </div>
         <div id="binList" class="catalog-grid"></div>
         <div id="binDetail"></div>
-      </div>
-    </section>
-
-    <!-- ARCHIVE -->
-    <section id="tab-archive" class="tab-panel">
-      <div class="card">
-        <h2>Commissioning Archive</h2>
-        <p class="small-note">Archived cadet and issue records are retained separately for 365 days after commissioning, then permanently purged. Archived equipment is never returned to active stock.</p>
-        <div id="archiveList" class="catalog-grid"></div>
       </div>
     </section>
 
@@ -478,8 +603,8 @@
       <div class="card">
         <h2>Barcode Label Generator</h2>
         <div class="row">
-          <input id="genValue" class="grow" type="text" value="8415-01-580-1341" placeholder="Enter SKU, NSN, or UPC" />
-          <select id="genFormat">
+          <input id="genValue" class="grow" type="text" aria-label="Value to encode" value="8415-01-580-1341" placeholder="Enter SKU, NSN, or UPC" />
+          <select id="genFormat" aria-label="Barcode format">
             <option value="CODE128">Code 128</option>
             <option value="CODE39">Code 39</option>
             <option value="UPC">UPC-A</option>
@@ -497,7 +622,7 @@
 
   <!-- QUICK ADD / EDIT MODAL -->
   <div id="itemModal" class="modal-backdrop">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <h3 id="modalTitle">Add Item</h3>
       <form id="itemForm">
         <div class="field">
@@ -511,6 +636,10 @@
         <div class="field">
           <label for="fName">Item Name</label>
           <input id="fName" type="text" required placeholder="e.g., NECKTIE (1 EA)" />
+        </div>
+        <div class="field">
+          <label for="fSize">Size (optional)</label>
+          <input id="fSize" type="text" placeholder="e.g., MEDIUM REGULAR" />
         </div>
         <div class="field">
           <label for="fLocation">Location / Bin</label>
@@ -528,6 +657,42 @@
     </div>
   </div>
 
+  <!-- CADET ADD / EDIT MODAL -->
+  <div id="cadetModal" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cadetModalTitle">
+      <h3 id="cadetModalTitle">Add Cadet</h3>
+      <form id="cadetForm">
+        <div class="field">
+          <label for="fCadetName">Name</label>
+          <input id="fCadetName" type="text" required placeholder="e.g., Kade Garza" />
+        </div>
+        <div class="field">
+          <label for="fCadetId">Cadet ID (optional)</label>
+          <input id="fCadetId" type="text" placeholder="Leave blank to generate, e.g., garza-kade" />
+        </div>
+        <div class="field">
+          <label for="fCadetLevel">AS level (as of today)</label>
+          <select id="fCadetLevel">
+            <option value="">—</option>
+            <option value="100">AS 100</option>
+            <option value="200">AS 200</option>
+            <option value="300">AS 300</option>
+            <option value="400">AS 400</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fCadetDate">Commission date (optional)</label>
+          <input id="fCadetDate" type="date" />
+        </div>
+        <p class="small-note">A commission date on or before today removes the cadet and their issued items right away.</p>
+        <div id="cadetFormError" class="status-box err" style="display:none" role="alert"></div>
+        <div class="row" style="justify-content:flex-end; margin-top:1rem; margin-bottom:0;">
+          <button id="cancelCadetModalBtn" class="btn secondary" type="button">Cancel</button>
+          <button class="btn" type="submit">Save Cadet</button>
+        </div>
+      </form>
+    </div>
+  </div>
   <script>
     const STORAGE_ITEMS = "barcodeOps_items_v3";
     const STORAGE_LOGS = "barcodeOps_logs_v2";
@@ -535,6 +700,11 @@
     const STORAGE_BINS = "barcodeOps_bins_v1";
     const STORAGE_ARCHIVE = "barcodeOps_archive_v1";
     const STORAGE_ISSUED = "barcodeOps_issued_v1";
+
+    // School year boundary (month is 1-based). AS levels advance on this date each year.
+    // Edit these two values if the academic calendar changes.
+    const SCHOOL_YEAR_START_MONTH = 8;
+    const SCHOOL_YEAR_START_DAY = 1;
 
     const DEFAULT_ITEMS = [
       {
@@ -564,7 +734,6 @@
     let logs = loadJson(STORAGE_LOGS, []);
     let cadets = loadJson(STORAGE_CADETS, []);
     let bins = loadJson(STORAGE_BINS, []);
-    let archive = loadJson(STORAGE_ARCHIVE, []);
     let issued = loadJson(STORAGE_ISSUED, []);
     let activeBinId = null;
     let scanMode = "LOOKUP";
@@ -575,22 +744,43 @@
     let lastScanText = "";
     let lastScanTime = 0;
 
+    // Returns the stored value only if it has the expected shape (an array when the fallback is one).
     function loadJson(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
+        if (!raw) return fallback;
+        const value = JSON.parse(raw);
+        if (!Array.isArray(fallback)) return value ?? fallback;
+        if (!Array.isArray(value)) return fallback;
+        return value.filter((entry) => entry && typeof entry === "object");
       } catch {
         return fallback;
       }
     }
 
+    // Writes every store. A failing write (quota, blocked storage) never throws to the caller; it is reported in the scanner status.
     function saveData() {
-      localStorage.setItem(STORAGE_ITEMS, JSON.stringify(items));
-      localStorage.setItem(STORAGE_LOGS, JSON.stringify(logs.slice(0, 200)));
-      localStorage.setItem(STORAGE_CADETS, JSON.stringify(cadets));
-      localStorage.setItem(STORAGE_BINS, JSON.stringify(bins));
-      localStorage.setItem(STORAGE_ARCHIVE, JSON.stringify(archive));
-      localStorage.setItem(STORAGE_ISSUED, JSON.stringify(issued));
+      let failed = false;
+      const write = (key, value) => {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (error) {
+          failed = true;
+          console.warn("Could not save " + key + ":", error);
+        }
+      };
+      write(STORAGE_ITEMS, items);
+      write(STORAGE_LOGS, logs.slice(0, 200));
+      write(STORAGE_CADETS, cadets);
+      write(STORAGE_BINS, bins);
+      write(STORAGE_ISSUED, issued);
+      if (failed) {
+        try {
+          setStatus("Storage is full or unavailable — changes will not persist after reload.", "err");
+        } catch (error) {
+          console.warn("Storage warning could not be shown:", error);
+        }
+      }
     }
 
     function normalizeCode(code) {
@@ -607,6 +797,24 @@
         if (normalizeCode(item.barcode) === target) return true;
         return (item.aliases || []).some((a) => normalizeCode(a) === target);
       }) || null;
+    }
+
+    function escapeRegex(str) {
+      return String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    // Shows "Name — Size". The size is hidden only when it is at least 3 characters and appears in the name
+    // as a whole token/phrase; 1–2 character sizes (S, M, XL) are always shown.
+    function displayName(item) {
+      const name = String(item?.name || "").trim();
+      const size = String(item?.size || "").trim();
+      if (!size) return name;
+      if (!name) return size;
+      if (size.length >= 3) {
+        const wholeToken = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegex(size)}(?![\\p{L}\\p{N}])`, "iu");
+        if (wholeToken.test(name)) return name;
+      }
+      return `${name} — ${size}`;
     }
 
     function setStatus(msg, type = "") {
@@ -842,21 +1050,21 @@
 
       if (scanMode === "IN") {
         item.qty += 1;
-        addLog("IN", code, item.name, "+1");
-        setStatus(`<strong>+1 IN:</strong> ${escapeHtml(item.name)} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong>`, "ok");
+        addLog("IN", code, displayName(item), "+1");
+        setStatus(`<strong>+1 IN:</strong> ${escapeHtml(displayName(item))} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong>`, "ok");
       } else if (scanMode === "OUT") {
         if (item.qty > 0) {
           item.qty -= 1;
-          addLog("OUT", code, item.name, "-1");
-          setStatus(`<strong>-1 OUT:</strong> ${escapeHtml(item.name)} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong>`, "ok");
+          addLog("OUT", code, displayName(item), "-1");
+          setStatus(`<strong>-1 OUT:</strong> ${escapeHtml(displayName(item))} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong>`, "ok");
         } else {
-          addLog("OUT (0)", code, item.name, "0");
-          setStatus(`<strong>Out of stock:</strong> ${escapeHtml(item.name)} is already at Qty 0.`, "err");
+          addLog("OUT (0)", code, displayName(item), "0");
+          setStatus(`<strong>Out of stock:</strong> ${escapeHtml(displayName(item))} is already at Qty 0.`, "err");
         }
       } else {
-        addLog("LOOKUP", code, item.name, "0");
+        addLog("LOOKUP", code, displayName(item), "0");
         setStatus(
-          `<strong>${escapeHtml(item.name)}</strong> • Code: ${escapeHtml(item.barcode)} • Bin: ${escapeHtml(item.location || "—")} • Qty: <strong>${item.qty}</strong>`,
+          `<strong>${escapeHtml(displayName(item))}</strong> • Code: ${escapeHtml(item.barcode)} • Bin: ${escapeHtml(item.location || "—")} • Qty: <strong>${item.qty}</strong>`,
           "ok"
         );
       }
@@ -891,26 +1099,87 @@
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Text the inventory search runs against (name, size, extra values, etc.)
+    function itemSearchText(item) {
+      return [
+        item.barcode,
+        ...(item.aliases || []),
+        item.name,
+        item.size || "",
+        displayName(item),
+        item.location || "",
+        ...Object.values(item.extra || {})
+      ].join(" ").toLowerCase();
+    }
+
+    const SIZE_RANK_ORDER = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL"];
+    const SIZE_WORD_RULES = [
+      [/^XX\s*LARGE\b/, "XXL"],
+      [/^X\s*LARGE\b/, "XL"],
+      [/^X\s*SMALL\b/, "XS"],
+      [/^SMALL\b/, "S"],
+      [/^MEDIUM\b/, "M"],
+      [/^LARGE\b/, "L"],
+      [/^(\d)X\b/, "$1XL"]
+    ];
+
+    // Sort key for a size, from its first word: letter sizes by rank, then numeric sizes by value, then anything else.
+    function sizeSortKey(size) {
+      let s = String(size ?? "").trim().toUpperCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ");
+      if (!s) return { group: 3, num: 0, text: "" };
+      for (const [pattern, replacement] of SIZE_WORD_RULES) {
+        if (pattern.test(s)) { s = s.replace(pattern, replacement); break; }
+      }
+      const first = s.split(" ")[0];
+      const rank = SIZE_RANK_ORDER.indexOf(first);
+      if (rank !== -1) return { group: 0, num: rank, text: s };
+      const numeric = first.match(/^\d+(?:\.\d+)?/);
+      if (numeric) return { group: 1, num: parseFloat(numeric[0]), text: s };
+      return { group: 2, num: 0, text: s };
+    }
+
+    function compareSizes(a, b) {
+      const ka = sizeSortKey(a);
+      const kb = sizeSortKey(b);
+      if (ka.group !== kb.group) return ka.group - kb.group;
+      if (ka.num !== kb.num) return ka.num - kb.num;
+      return ka.text.localeCompare(kb.text, undefined, { numeric: true, sensitivity: "base" });
     }
 
     function renderInventory() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const host = document.getElementById("inventoryBody");
-      const filtered = items.filter((i) => !q || [i.barcode, ...(i.aliases || []), i.name, i.location].join(" ").toLowerCase().includes(q));
+      const filtered = items
+        .filter((i) => !q || itemSearchText(i).includes(q))
+        .sort((a, b) =>
+          String(a.name || "").localeCompare(String(b.name || ""), undefined, { numeric: true, sensitivity: "base" }) ||
+          compareSizes(a.size, b.size) ||
+          displayName(a).localeCompare(displayName(b), undefined, { numeric: true, sensitivity: "base" }));
       document.getElementById("itemCount").textContent = String(filtered.length);
-      host.innerHTML = filtered.length ? filtered.map((item) => `
+      host.innerHTML = filtered.length ? filtered.map((item) => {
+        const inStock = Number(item.qty) > 0;
+        const extraLines = Object.entries(item.extra || {})
+          .map(([k, v]) => `<br>${escapeHtml(k)}: ${escapeHtml(v)}`)
+          .join("");
+        return `
         <div class="catalog-card">
-          <span class="pill">IN STOCK</span>
-          <h3>${escapeHtml(item.name)}</h3>
-          <div class="meta">Barcode: ${escapeHtml(item.barcode)}<br>Aliases: ${escapeHtml((item.aliases || []).join(", ") || "—")}<br>Bin: ${escapeHtml(item.location || "Unassigned")}</div>
-          <div style="font-size:1.35rem;font-weight:800;margin:10px 0">${item.qty} <span style="font-size:.75rem;color:var(--muted);font-weight:400">available units</span></div>
+          <span class="pill">${inStock ? "IN STOCK" : "OUT OF STOCK"}</span>
+          <h3>${escapeHtml(displayName(item))}</h3>
+          <div class="inv-qty"><span class="inv-qty-num">${escapeHtml(item.qty)}</span><span class="inv-qty-label">in stock</span></div>
+          <details class="inv-details">
+            <summary>Details</summary>
+            <div class="meta">Barcode: ${escapeHtml(item.barcode)}<br>Aliases: ${escapeHtml((item.aliases || []).join(", ") || "—")}<br>Bin: ${escapeHtml(item.location || "Unassigned")}${extraLines}</div>
+          </details>
           <div class="section-actions">
-            <button class="btn secondary" type="button" onclick="editItem('${escapeHtml(item.barcode)}')">Edit</button>
-            <button class="btn danger" type="button" onclick="deleteItem('${escapeHtml(item.barcode)}')">Delete</button>
+            <button class="btn secondary" type="button" data-action="edit-item" data-barcode="${escapeHtml(item.barcode)}">Edit</button>
+            <button class="btn danger" type="button" data-action="delete-item" data-barcode="${escapeHtml(item.barcode)}">Delete</button>
           </div>
-        </div>
-      `).join("") : '<div class="empty-state">No inventory items match your search.</div>';
+        </div>`;
+      }).join("") : '<div class="empty-state">No inventory items match your search.</div>';
     }
 
     function renderHistory() {
@@ -931,21 +1200,40 @@
     }
 
     // ---- Modal ----
+    // Element that had focus before a dialog opened; focus goes back to it when the dialog closes.
+    let modalReturnFocus = null;
+
+    function rememberFocus() {
+      const active = document.activeElement;
+      modalReturnFocus = active && active !== document.body ? active : null;
+    }
+
+    function restoreFocus() {
+      const el = modalReturnFocus;
+      modalReturnFocus = null;
+      if (el && document.contains(el) && typeof el.focus === "function") el.focus();
+    }
+
     function openModal(item = null, prefillCode = "") {
       const modal = document.getElementById("itemModal");
+      if (!modal.classList.contains("open")) rememberFocus();
       editingOriginalBarcode = item ? item.barcode : null;
       document.getElementById("modalTitle").textContent = item ? "Edit Item" : "Quick-Add Item";
       document.getElementById("fBarcode").value = item ? item.barcode : prefillCode;
       document.getElementById("fAliases").value = item ? (item.aliases || []).join(", ") : "";
       document.getElementById("fName").value = item ? item.name : "";
+      document.getElementById("fSize").value = item ? (item.size || "") : "";
       document.getElementById("fLocation").value = item ? (item.location || "") : "";
       document.getElementById("fQty").value = item ? item.qty : 1;
       modal.classList.add("open");
+      document.getElementById("fBarcode").focus();
     }
 
     function closeModal() {
+      const wasOpen = document.getElementById("itemModal").classList.contains("open");
       document.getElementById("itemModal").classList.remove("open");
       editingOriginalBarcode = null;
+      if (wasOpen) restoreFocus();
       if (html5QrCode && isScanning) {
         try { html5QrCode.resume(); } catch (error) { console.warn("Scanner resume warning:", error); }
       }
@@ -956,6 +1244,17 @@
       if (item) openModal(item);
     };
 
+    // Moves bin stock and issued records from an old barcode to a new one (quantities add up if the new key already exists in a bin).
+    function rekeyItemBarcode(oldCode, newCode) {
+      bins.forEach((b) => {
+        if (!b.contents || !Object.prototype.hasOwnProperty.call(b.contents, oldCode)) return;
+        const moved = Number(b.contents[oldCode]) || 0;
+        delete b.contents[oldCode];
+        b.contents[newCode] = (Number(b.contents[newCode]) || 0) + moved;
+      });
+      issued.forEach((x) => { if (x.barcode === oldCode) x.barcode = newCode; });
+    }
+
     window.deleteItem = function (barcode) {
       if (!confirm(`Delete ${barcode}?`)) return;
       items = items.filter((i) => i.barcode !== barcode);
@@ -963,29 +1262,50 @@
       renderInventory();
     };
 
-    // ---- Cadets, bins, assignments, and retention archive ----
+    // ---- Cadets, bins and assignments ----
     function saveExtended() {
       saveData();
       renderCadets();
       renderBins();
-      renderArchive();
+      renderHistory();
     }
+
+    // School year the cadet cards were last rendered for; a change means AS levels have moved on.
+    let renderedSchoolYear = null;
 
     function renderCadets() {
       const host = document.getElementById("cadetList");
       if (!host) return;
+      const now = new Date();
+      renderedSchoolYear = schoolYearStart(now);
       document.getElementById("cadetCount").textContent = String(cadets.length);
-      host.innerHTML = cadets.length ? cadets.map((c) => {
+      const sorted = [...cadets].sort((a, b) => {
+        const la = currentAsLevel(a, now);
+        const lb = currentAsLevel(b, now);
+        if (la === null && lb !== null) return 1;
+        if (lb === null && la !== null) return -1;
+        if (la !== lb) return la - lb;
+        return String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" });
+      });
+      host.innerHTML = sorted.length ? sorted.map((c) => {
+        const level = currentAsLevel(c, now);
         const gear = issued.filter((x) => x.cadetId === c.id);
+        const gearList = gear.length
+          ? gear.map((x) => `<br>${escapeHtml(x.itemName)} × ${escapeHtml(x.qty)}`).join("")
+          : "<br>None";
         return `
           <div class="catalog-card">
-            <span class="pill">ACTIVE</span>
+            <span class="pill">${escapeHtml(asLevelText(level))}</span>
             <h3>${escapeHtml(c.name)}</h3>
             <div class="meta">ID: ${escapeHtml(c.id)}<br>Commission: ${escapeHtml(c.commissionDate || "Not set")}<br>Issued items: ${gear.length}</div>
+            <details class="inv-details">
+              <summary>Issued items</summary>
+              <div class="meta">${gearList}</div>
+            </details>
             <div class="section-actions" style="margin-top:10px">
-              <button class="btn secondary" type="button" onclick="assignToCadet('${escapeHtml(c.id)}')">Issue Item</button>
-              <button class="btn secondary" type="button" onclick="editCadet('${escapeHtml(c.id)}')">Edit</button>
-              <button class="btn danger" type="button" onclick="commissionNow('${escapeHtml(c.id)}')">Commission Now</button>
+              <button class="btn secondary" type="button" data-action="issue-cadet" data-id="${escapeHtml(c.id)}">Issue Item</button>
+              <button class="btn secondary" type="button" data-action="edit-cadet" data-id="${escapeHtml(c.id)}">Edit</button>
+              <button class="btn danger" type="button" data-action="commission-cadet" data-id="${escapeHtml(c.id)}">Commission Now</button>
             </div>
           </div>
         `;
@@ -1006,8 +1326,8 @@
             <h3>${escapeHtml(b.name)}</h3>
             <div class="meta">Barcode: ${escapeHtml(b.barcode)}<br>${contents} item units</div>
             <div class="section-actions" style="margin-top:10px">
-              <button class="btn" type="button" onclick="openBin('${escapeHtml(b.id)}')">Open Bin</button>
-              <button class="btn secondary" type="button" onclick="printBin('${escapeHtml(b.id)}')">Label</button>
+              <button class="btn" type="button" data-action="open-bin" data-id="${escapeHtml(b.id)}">Open Bin</button>
+              <button class="btn secondary" type="button" data-action="print-bin" data-id="${escapeHtml(b.id)}">Label</button>
             </div>
           </div>
         `;
@@ -1022,16 +1342,16 @@
       if (!b) { host.innerHTML = ""; return; }
       const rows = Object.entries(b.contents || {}).filter(([, q]) => q > 0).map(([code, q]) => {
         const item = items.find((i) => i.barcode === code);
-        return `<tr><td>${escapeHtml(item?.name || code)}</td><td>${escapeHtml(code)}</td><td>${q}</td></tr>`;
+        return `<tr><td>${escapeHtml(item ? displayName(item) : code)}</td><td>${escapeHtml(code)}</td><td>${escapeHtml(q)}</td></tr>`;
       }).join("");
       host.innerHTML = `
         <div class="card" style="margin-top:16px">
           <h2>${escapeHtml(b.name)} <span class="pill">${escapeHtml(b.barcode)}</span></h2>
           <div class="section-actions" style="margin-bottom:10px">
-            <select id="binItemSelect" class="grow">${items.map((i) => `<option value="${escapeHtml(i.barcode)}">${escapeHtml(i.name)} (${escapeHtml(i.barcode)})</option>`).join("")}</select>
-            <input id="binQty" type="number" min="1" value="1" style="width:80px">
-            <select id="binAction"><option value="add">Add stock</option><option value="remove">Remove stock</option><option value="issue">Issue to cadet</option></select>
-            <select id="binCadet" class="grow"><option value="">Select cadet (for issue)</option>${cadets.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("")}</select>
+            <select id="binItemSelect" class="grow" aria-label="Item">${items.map((i) => `<option value="${escapeHtml(i.barcode)}">${escapeHtml(displayName(i))} (${escapeHtml(i.barcode)})</option>`).join("")}</select>
+            <input id="binQty" type="number" min="1" value="1" style="width:80px" aria-label="Quantity">
+            <select id="binAction" aria-label="Stock action"><option value="add">Add stock</option><option value="remove">Remove stock</option><option value="issue">Issue to cadet</option></select>
+            <select id="binCadet" class="grow" aria-label="Cadet to issue to"><option value="">Select cadet (for issue)</option>${cadets.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("")}</select>
             <button class="btn" type="button" onclick="applyBinMove()">Apply</button>
           </div>
           <div class="table-wrap">
@@ -1044,84 +1364,183 @@
       `;
     }
 
-    function renderArchive() {
-      const host = document.getElementById("archiveList");
-      if (!host) return;
-      host.innerHTML = archive.length ? archive.map((a) => `
-        <div class="catalog-card">
-          <span class="pill">ARCHIVED</span>
-          <h3>${escapeHtml(a.name)}</h3>
-          <div class="meta">Commissioned: ${escapeHtml(a.commissionDate)}<br>Archive expires: ${escapeHtml(a.expiresAt)}<br>Issued records: ${(a.issued || []).length}</div>
-        </div>
-      `).join("") : '<div class="empty-state">No archived cadets.</div>';
+    // ---- AS level and school year ----
+    // Each cadet stores asBase (the level) and asYear (the school-year start year in which
+    // that level was true). The current level is computed on every render, so it advances
+    // each school year without any manual action.
+    function schoolYearStart(date) {
+      const y = date.getFullYear();
+      const start = new Date(y, SCHOOL_YEAR_START_MONTH - 1, SCHOOL_YEAR_START_DAY);
+      return date >= start ? y : y - 1;
     }
 
-    function purgeExpiredArchive() {
-      const now = Date.now();
-      const before = archive.length;
-      archive = archive.filter((a) => new Date(a.expiresAt).getTime() > now);
-      if (archive.length !== before) saveData();
+    function currentAsLevel(cadet, now = new Date()) {
+      const base = Number(cadet?.asBase);
+      if (!base) return null;
+      const startYear = Number(cadet.asYear) || schoolYearStart(now);
+      const advanced = base + 100 * (schoolYearStart(now) - startYear);
+      return Math.max(base, Math.min(400, advanced));
     }
+
+    function asLevelText(level) {
+      return level === null ? "AS —" : `AS ${level}`;
+    }
+
+    function localIsoDate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    // "Kade Garza" or "Garza, Kade" -> "garza-kade"
+    function cadetIdFromName(name) {
+      const raw = String(name || "").trim();
+      let parts;
+      if (raw.includes(",")) {
+        const [last, first = ""] = raw.split(",");
+        parts = [...last.trim().split(/\s+/), ...first.trim().split(/\s+/)];
+      } else {
+        const words = raw.split(/\s+/);
+        parts = [words[words.length - 1], ...words.slice(0, -1)];
+      }
+      const slug = parts.join("-").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      return slug || "cadet";
+    }
+
+    function uniqueCadetId(base) {
+      let id = base;
+      for (let n = 2; cadets.some((c) => c.id === id); n++) id = `${base}-${n}`;
+      return id;
+    }
+
+    let editingCadetId = null;
+    let cadetLevelAtOpen = "";
 
     function runCommissioningSweep() {
-      purgeExpiredArchive();
-      const today = new Date().toISOString().slice(0, 10);
-      cadets.filter((c) => c.commissionDate && c.commissionDate <= today).forEach((c) => commissionCadet(c.id));
+      const today = localIsoDate(new Date());
+      const due = cadets.filter((c) => c.commissionDate && c.commissionDate <= today).map((c) => c.id);
+      if (!due.length) return;
+      due.forEach((id) => removeCommissionedCadet(id));
+      saveExtended();
+    }
+
+    // Removes the cadet and every issued record for them. Stock is not returned: it was
+    // already decremented when the item was issued. Does not save or render.
+    function removeCommissionedCadet(id) {
+      const c = cadets.find((x) => x.id === id);
+      if (!c) return;
+      const count = issued.filter((x) => x.cadetId === id).length;
+      issued = issued.filter((x) => x.cadetId !== id);
+      cadets = cadets.filter((x) => x.id !== id);
+      addLog("COMMISSION", id, c.name, `Removed cadet and ${count} issued records`);
     }
 
     function commissionCadet(id) {
-      const idx = cadets.findIndex((c) => c.id === id);
-      if (idx < 0) return;
-      const c = cadets[idx];
-      const records = issued.filter((x) => x.cadetId === id);
-      const commissionedAt = new Date();
-      const commissionDate = c.commissionDate || commissionedAt.toISOString().slice(0, 10);
-      const expires = new Date(new Date(commissionDate + "T00:00:00").getTime() + 365 * 86400000);
-      archive.unshift({
-        id: c.id,
-        name: c.name,
-        commissionDate,
-        archivedAt: commissionedAt.toISOString(),
-        expiresAt: expires.toISOString(),
-        issued: records.map((x) => ({ ...x }))
-      });
-      issued = issued.filter((x) => x.cadetId !== id);
-      cadets.splice(idx, 1);
-      addLog("COMMISSION", id, c.name, `Archived ${records.length} issue records; equipment retained`);
+      if (!cadets.some((c) => c.id === id)) return;
+      removeCommissionedCadet(id);
       saveExtended();
     }
 
     window.commissionNow = (id) => {
       const c = cadets.find((x) => x.id === id);
-      if (c && confirm(`Commission ${c.name} now? Their issued items will be removed from active tracking, not returned to stock. Records will be archived for 365 days.`)) {
+      if (c && confirm(`Commission ${c.name} now? ${c.name} and their issued items will be permanently removed. Items are not returned to stock.`)) {
         commissionCadet(id);
       }
     };
 
     window.editCadet = (id) => {
       const c = cadets.find((x) => x.id === id);
-      if (!c) return;
-      const name = prompt("Cadet name:", c.name);
-      if (name === null) return;
-      const date = prompt("Commissioning date (YYYY-MM-DD):", c.commissionDate || "");
-      if (date === null) return;
-      c.name = name.trim();
-      c.commissionDate = date.trim();
-      saveExtended();
-      runCommissioningSweep();
+      if (c) openCadetModal(c);
     };
 
-    document.getElementById("addCadetBtn")?.addEventListener("click", () => {
-      const name = prompt("Cadet full name:");
-      if (!name?.trim()) return;
-      const id = prompt("Cadet ID (unique):");
-      if (!id?.trim() || cadets.some((c) => c.id === id.trim())) { alert("Enter a unique cadet ID."); return; }
-      const date = prompt("Commissioning date (YYYY-MM-DD; optional):", "");
-      if (date === null) return;
-      cadets.push({ id: id.trim(), name: name.trim(), commissionDate: date.trim() });
+    function openCadetModal(cadet = null) {
+      editingCadetId = cadet ? cadet.id : null;
+      const level = cadet ? currentAsLevel(cadet) : null;
+      cadetLevelAtOpen = level === null ? "" : String(level);
+      document.getElementById("cadetModalTitle").textContent = cadet ? "Edit Cadet" : "Add Cadet";
+      document.getElementById("fCadetName").value = cadet ? cadet.name : "";
+      document.getElementById("fCadetId").value = cadet ? cadet.id : "";
+      document.getElementById("fCadetLevel").value = cadetLevelAtOpen;
+      document.getElementById("fCadetDate").value = cadet ? (cadet.commissionDate || "") : "";
+      showCadetFormError("");
+      const modal = document.getElementById("cadetModal");
+      if (!modal.classList.contains("open")) rememberFocus();
+      modal.classList.add("open");
+      document.getElementById("fCadetName").focus();
+    }
+
+    function closeCadetModal() {
+      const wasOpen = document.getElementById("cadetModal").classList.contains("open");
+      document.getElementById("cadetModal").classList.remove("open");
+      editingCadetId = null;
+      if (wasOpen) restoreFocus();
+    }
+
+    // Escape closes whichever dialog is open.
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (document.getElementById("cadetModal").classList.contains("open")) closeCadetModal();
+      else if (document.getElementById("itemModal").classList.contains("open")) closeModal();
+    });
+
+    // Import labels act as buttons: Enter or Space opens the hidden file picker.
+    document.querySelectorAll("label.btn[tabindex]").forEach((label) => {
+      const input = label.querySelector('input[type="file"]');
+      if (!input) return;
+      label.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          input.click();
+        }
+      });
+    });
+
+    function showCadetFormError(msg) {
+      const el = document.getElementById("cadetFormError");
+      el.textContent = msg;
+      el.style.display = msg ? "block" : "none";
+    }
+
+    function saveCadetForm(e) {
+      e.preventDefault();
+      const name = document.getElementById("fCadetName").value.trim();
+      if (!name) { showCadetFormError("Enter the cadet's name."); return; }
+
+      const existing = editingCadetId ? cadets.find((c) => c.id === editingCadetId) : null;
+      const typedId = document.getElementById("fCadetId").value.trim();
+      const id = typedId || (existing ? existing.id : uniqueCadetId(cadetIdFromName(name)));
+      if (cadets.some((c) => c.id === id && c !== existing)) {
+        showCadetFormError(`Cadet ID "${id}" is already used by another cadet. Choose a different ID.`);
+        return;
+      }
+
+      const levelValue = document.getElementById("fCadetLevel").value;
+      const commissionDate = document.getElementById("fCadetDate").value || "";
+      const now = new Date();
+
+      if (existing) {
+        // Keep the id-linked issued records pointing at this cadet if the ID was changed.
+        issued.forEach((x) => { if (x.cadetId === existing.id) { x.cadetId = id; x.cadetName = name; } });
+        existing.id = id;
+        existing.name = name;
+        existing.commissionDate = commissionDate;
+        // Only reset the AS level if the user actually changed the dropdown.
+        if (levelValue !== cadetLevelAtOpen) {
+          existing.asBase = levelValue ? Number(levelValue) : null;
+          existing.asYear = levelValue ? schoolYearStart(now) : null;
+        }
+      } else {
+        cadets.push({
+          id,
+          name,
+          commissionDate,
+          asBase: levelValue ? Number(levelValue) : null,
+          asYear: levelValue ? schoolYearStart(now) : null
+        });
+      }
+
+      closeCadetModal();
       saveExtended();
       runCommissioningSweep();
-    });
+    }
 
     window.assignToCadet = (id) => {
       const c = cadets.find((x) => x.id === id);
@@ -1130,14 +1549,20 @@
       if (!code) return;
       const item = findItemByCode(code);
       if (!item) { alert("Item barcode not found."); return; }
-      const bin = bins.find((b) => (b.contents || {})[item.barcode] > 0);
-      if (!bin) { alert("No available quantity for this item is recorded in a bin. Add it to a bin first."); return; }
+      const bin = bins.find((b) => (b.contents || {})[item.barcode] > 0) || null;
       const qty = Math.max(1, parseInt(prompt("Quantity to issue:", "1"), 10) || 1);
-      if ((bin.contents[item.barcode] || 0) < qty) { alert("Not enough stock in that bin."); return; }
-      bin.contents[item.barcode] -= qty;
-      item.qty = Math.max(0, item.qty - qty);
-      issued.push({ cadetId: c.id, cadetName: c.name, barcode: item.barcode, itemName: item.name, qty, issuedAt: new Date().toISOString(), binId: bin.id });
-      addLog("ISSUE", item.barcode, `${item.name} → ${c.name}`, `-${qty}`);
+      if (bin) {
+        // Stock is recorded in a bin: issue from that bin (and the item total).
+        if ((bin.contents[item.barcode] || 0) < qty) { alert("Not enough stock in that bin."); return; }
+        bin.contents[item.barcode] -= qty;
+        item.qty = Math.max(0, item.qty - qty);
+      } else {
+        // No bin holds this item (e.g. imported without bin stock): issue straight from the item quantity.
+        if (Number(item.qty) < qty) { alert("Not enough stock of this item."); return; }
+        item.qty -= qty;
+      }
+      issued.push({ cadetId: c.id, cadetName: c.name, barcode: item.barcode, itemName: displayName(item), qty, issuedAt: new Date().toISOString(), binId: bin ? bin.id : null });
+      addLog("ISSUE", item.barcode, `${displayName(item)} → ${c.name}`, `-${qty}`);
       saveExtended();
       renderInventory();
       renderHistory();
@@ -1167,19 +1592,26 @@
       if (!item) { alert("Select an item."); return; }
       b.contents = b.contents || {};
       const current = b.contents[code] || 0;
-      if (action === "add") { b.contents[code] = current + qty; item.qty += qty; addLog("BIN IN", code, item.name, `+${qty}`); }
+      if (action === "add") { b.contents[code] = current + qty; item.qty += qty; addLog("BIN IN", code, displayName(item), `+${qty}`); }
       if (action === "remove") {
         if (current < qty || item.qty < qty) { alert("Not enough quantity in this bin."); return; }
-        b.contents[code] = current - qty; item.qty -= qty; addLog("BIN OUT", code, item.name, `-${qty}`);
+        b.contents[code] = current - qty; item.qty -= qty; addLog("BIN OUT", code, displayName(item), `-${qty}`);
       }
       if (action === "issue") {
         const cadetId = document.getElementById("binCadet").value;
         const c = cadets.find((x) => x.id === cadetId);
         if (!c) { alert("Select a cadet."); return; }
-        if (current < qty || item.qty < qty) { alert("Not enough quantity in this bin."); return; }
-        b.contents[code] = current - qty; item.qty -= qty;
-        issued.push({ cadetId: c.id, cadetName: c.name, barcode: code, itemName: item.name, qty, issuedAt: new Date().toISOString(), binId: b.id });
-        addLog("ISSUE", code, `${item.name} → ${c.name}`, `-${qty}`);
+        if (current <= 0) {
+          // This bin does not hold the item: issue straight from the item quantity.
+          if (Number(item.qty) < qty) { alert("Not enough stock of this item."); return; }
+          item.qty -= qty;
+          issued.push({ cadetId: c.id, cadetName: c.name, barcode: code, itemName: displayName(item), qty, issuedAt: new Date().toISOString(), binId: null });
+        } else {
+          if (current < qty || item.qty < qty) { alert("Not enough quantity in this bin."); return; }
+          b.contents[code] = current - qty; item.qty -= qty;
+          issued.push({ cadetId: c.id, cadetName: c.name, barcode: code, itemName: displayName(item), qty, issuedAt: new Date().toISOString(), binId: b.id });
+        }
+        addLog("ISSUE", code, `${displayName(item)} → ${c.name}`, `-${qty}`);
       }
       saveExtended();
       renderInventory();
@@ -1224,14 +1656,26 @@
     }
 
     // ---- CSV Export / Import ----
+    function csvQuote(v) {
+      return `"${String(v ?? "").replace(/"/g, '""')}"`;
+    }
+
     function exportCsv() {
-      const header = "barcode,aliases,name,location,qty";
-      const rows = items.map((i) =>
-        [i.barcode, (i.aliases || []).join(";"), i.name, i.location || "", i.qty]
-          .map((v) => `"${String(v).replace(/"/g, '""')}"`)
-          .join(",")
-      );
-      const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const extraKeys = [];
+      items.forEach((i) => Object.keys(i.extra || {}).forEach((k) => {
+        if (!extraKeys.includes(k)) extraKeys.push(k);
+      }));
+      const header = ["barcode", "aliases", "name", "size", "location", "qty", ...extraKeys];
+      const rows = items.map((i) => [
+        i.barcode,
+        (i.aliases || []).join(";"),
+        i.name,
+        i.size || "",
+        i.location || "",
+        i.qty,
+        ...extraKeys.map((k) => (i.extra || {})[k] ?? "")
+      ].map(csvQuote).join(","));
+      const blob = new Blob([[header.map(csvQuote).join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -1240,37 +1684,371 @@
       URL.revokeObjectURL(url);
     }
 
+    // RFC 4180-style parser: quoted fields, commas/newlines inside quotes, "" escapes,
+    // UTF-8 BOM, CRLF or LF line endings. Blank lines are dropped.
+    function parseCsv(text) {
+      if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (inQuotes) {
+          if (ch === '"') {
+            if (text[i + 1] === '"') { field += '"'; i++; }
+            else inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else if (ch === '"' && field === "") {
+          inQuotes = true;
+        } else if (ch === ",") {
+          row.push(field);
+          field = "";
+        } else if (ch === "\r" || ch === "\n") {
+          if (ch === "\r" && text[i + 1] === "\n") i++;
+          row.push(field);
+          rows.push(row);
+          row = [];
+          field = "";
+        } else {
+          field += ch;
+        }
+      }
+      row.push(field);
+      rows.push(row);
+      return rows.filter((r) => r.some((v) => String(v).trim() !== ""));
+    }
+
+    // Header aliases after normalising (lowercase, letters and digits only).
+    const CSV_FIELD_ALIASES = {
+      name: ["name", "itemname", "item", "description", "itemdescription", "nomenclature"],
+      size: ["size", "itemsize"],
+      qty: ["qty", "quantity", "count", "onhand", "stock", "instock", "inventory", "total"],
+      barcode: ["barcode", "upc", "sku", "nsn", "niin", "code", "itemid"],
+      aliases: ["aliases", "alias", "altbarcodes"],
+      location: ["location", "bin", "shelf"]
+    };
+
+    function csvHeaderKey(h) {
+      return String(h ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    // Quantity headers that are not caught by the qty/quantity prefix or the onhand/instock/available patterns.
+    const CSV_QTY_EXACT = new Set(["qoh", "count", "stock", "total", "inventory"]);
+    // Quantity-like words that describe something else (unit of measure, price, value), never the count.
+    const CSV_QTY_EXCLUDE = /unit|uom|price|cost|value/;
+
+    // Maps a header to a field: exact alias first, then pattern rules for quantity headers.
+    function csvFieldFor(header, aliasToField) {
+      const key = csvHeaderKey(header);
+      if (!key) return undefined;
+      if (aliasToField[key]) return aliasToField[key];
+      if (CSV_QTY_EXCLUDE.test(key)) return undefined;
+      if (/^(qty|quantity)/.test(key) || /onhand|instock|available/.test(key) || CSV_QTY_EXACT.has(key)) return "qty";
+      return undefined;
+    }
+
+    // Writes the imported quantity into a bin that already exists (matched by name or barcode). Never creates a bin.
+    function setBinStockFromImport(location, barcode, qty) {
+      const target = String(location || "").trim();
+      if (!target) return;
+      const bin = bins.find((b) => b.name === target || normalizeCode(b.barcode) === normalizeCode(target));
+      if (!bin) return;
+      bin.contents = bin.contents || {};
+      bin.contents[barcode] = qty;
+    }
+
+    function generatedBarcode(name, size) {
+      const slug = `${name} ${size || ""}`.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      return "ITEM-" + slug;
+    }
+
+    function showInventoryStatus(msg, type) {
+      const el = document.getElementById("inventoryStatus");
+      el.className = "status-box" + (type ? " " + type : "");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
     function importCsv(file) {
       const reader = new FileReader();
       reader.onload = () => {
-        const lines = String(reader.result || "").split(/\r?\n/).filter(Boolean);
-        if (lines.length < 2) return;
-        for (let i = 1; i < lines.length; i++) {
-          const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
-          const clean = (s) => (s || "").replace(/^"|"$/g, "").replace(/""/g, '"').trim();
-          const barcode = clean(cols[0]);
-          if (!barcode) continue;
-          const aliases = clean(cols[1]).split(";").map((s) => s.trim()).filter(Boolean);
-          const name = clean(cols[2]) || barcode;
-          const location = clean(cols[3]);
-          const qty = Math.max(0, parseInt(clean(cols[4]), 10) || 0);
-          const existing = findItemByCode(barcode);
-          if (existing) {
-            existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
-            existing.name = name;
-            existing.location = location;
-            existing.qty = qty;
-          } else {
-            items.push({ barcode, aliases, name, location, qty });
+        const rows = parseCsv(String(reader.result || ""));
+        const [header = [], ...dataRows] = rows;
+
+        const aliasToField = {};
+        Object.entries(CSV_FIELD_ALIASES).forEach(([field, names]) => {
+          names.forEach((n) => { aliasToField[n] = field; });
+        });
+
+        // First column matching each field wins; every other column becomes "extra".
+        const colMap = {};
+        const extraCols = [];
+        header.forEach((h, idx) => {
+          const field = csvFieldFor(h, aliasToField);
+          if (field && colMap[field] === undefined) colMap[field] = idx;
+          else extraCols.push(idx);
+        });
+
+        const get = (row, field) => (colMap[field] === undefined ? "" : String(row[colMap[field]] ?? "").trim());
+        const touched = new Set();
+        let created = 0;
+        let updated = 0;
+        let skipped = 0;
+
+        dataRows.forEach((row) => {
+          const name = get(row, "name");
+          if (!name) { skipped++; return; }
+
+          const size = get(row, "size");
+          const location = get(row, "location");
+          const qty = Math.max(0, parseInt(get(row, "qty"), 10) || 0);
+          const aliases = get(row, "aliases").split(/[;|]/).map((s) => s.trim()).filter(Boolean);
+          const extra = {};
+          extraCols.forEach((idx) => {
+            const v = String(row[idx] ?? "").trim();
+            if (v) extra[String(header[idx] ?? "").trim() || `Column ${idx + 1}`] = v;
+          });
+
+          let barcode = get(row, "barcode") || generatedBarcode(name, size);
+          let existing = findItemByCode(barcode);
+          // A barcode already used by a different name/size earlier in this file: this row is a separate item.
+          if (existing && touched.has(existing) && (existing.name !== name || (existing.size || "") !== size)) {
+            barcode = generatedBarcode(name, size);
+            existing = findItemByCode(barcode);
           }
-        }
+
+          if (existing && touched.has(existing)) {
+            // Same barcode, name and size repeated inside this file: add the quantities together.
+            existing.qty += qty;
+            existing.size = existing.size || size;
+            existing.location = existing.location || location;
+            existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
+            existing.extra = { ...(existing.extra || {}), ...extra };
+            updated++;
+            setBinStockFromImport(location || existing.location, existing.barcode, existing.qty);
+          } else if (existing) {
+            existing.name = name;
+            if (colMap.size !== undefined) existing.size = size;
+            if (colMap.location !== undefined) existing.location = location;
+            existing.qty = qty;
+            existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
+            existing.extra = { ...(existing.extra || {}), ...extra };
+            touched.add(existing);
+            updated++;
+            setBinStockFromImport(location, existing.barcode, existing.qty);
+          } else {
+            const item = { barcode, aliases, name, size, location, qty, extra };
+            items.push(item);
+            touched.add(item);
+            created++;
+            setBinStockFromImport(location, item.barcode, item.qty);
+          }
+        });
+
         saveData();
         renderInventory();
-        setStatus("CSV imported.", "ok");
+        const imported = created + updated;
+        showInventoryStatus(
+          `Imported ${imported} rows: ${created} new, ${updated} updated, ${skipped} skipped.`,
+          imported ? "ok" : "err"
+        );
       };
       reader.readAsText(file);
     }
 
+    // ---- Cadet CSV export / import ----
+    function downloadText(filename, text) {
+      const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCadetsCsv() {
+      const now = new Date();
+      const rows = [
+        ["name", "id", "as_level", "commission_date"],
+        ...cadets.map((c) => [c.name, c.id, currentAsLevel(c, now) ?? "", c.commissionDate || ""])
+      ];
+      downloadText("barcode-ops-cadets.csv", rows.map((r) => r.map(csvQuote).join(",")).join("\n"));
+    }
+
+    function downloadCadetTemplate() {
+      downloadText(
+        "cadet-import-template.csv",
+        "name,id,as_level,commission_date\nJane Doe,doe-jane,AS 200,2028-05-15\nJohn Smith,,100,2029-05-10\n"
+      );
+    }
+
+    // Header aliases after normalising (lowercase, letters and digits only).
+    const CADET_CSV_ALIASES = {
+      name: ["name", "cadet", "cadetname", "fullname"],
+      first: ["firstname", "first", "givenname"],
+      last: ["lastname", "last", "surname", "familyname"],
+      id: ["id", "cadetid", "studentid", "utsaid"],
+      level: ["aslevel", "as", "level", "class", "asclass", "asyear"],
+      date: ["commissiondate", "commissioning", "commissioningdate", "commission", "commissionsdate"]
+    };
+
+    // "AS100", "AS 200", "as-300", "300s", "400" -> 100..400; anything else -> null
+    function parseAsLevel(raw) {
+      const m = String(raw ?? "").match(/(?<!\d)(100|200|300|400)(?!\d)/);
+      return m ? Number(m[1]) : null;
+    }
+
+    const MONTH_ABBREVS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+    function isoFromParts(y, mo, d) {
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return "";
+      const dt = new Date(Date.UTC(y, mo - 1, d));
+      if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return "";
+      return `${y}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    }
+
+    // Accepts YYYY-MM-DD, M/D/YYYY, M/D/YY, "Month D, YYYY" and "Mon D YYYY".
+    // Returns YYYY-MM-DD, or "" when blank or unparseable.
+    function parseCadetDate(raw) {
+      const s = String(raw ?? "").trim();
+      if (!s) return "";
+      let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (m) return isoFromParts(+m[1], +m[2], +m[3]);
+      m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/);
+      if (m) {
+        const year = m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3]);
+        return isoFromParts(year, +m[1], +m[2]);
+      }
+      m = s.match(/^([A-Za-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})$/);
+      if (m) {
+        const mon = MONTH_ABBREVS.indexOf(m[1].slice(0, 3).toLowerCase());
+        return mon < 0 ? "" : isoFromParts(+m[3], mon + 1, +m[2]);
+      }
+      return "";
+    }
+
+    function showCadetStatus(msg, type) {
+      const el = document.getElementById("cadetStatus");
+      el.className = "status-box" + (type ? " " + type : "");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function importCadetsCsv(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rows = parseCsv(String(reader.result || ""));
+        if (!rows.length) { showCadetStatus("The file is empty.", "err"); return; }
+        const [header = [], ...dataRows] = rows;
+
+        const aliasToField = {};
+        Object.entries(CADET_CSV_ALIASES).forEach(([field, names]) => {
+          names.forEach((n) => { aliasToField[n] = field; });
+        });
+        const colMap = {};
+        header.forEach((h, idx) => {
+          const field = aliasToField[csvHeaderKey(h)];
+          if (field && colMap[field] === undefined) colMap[field] = idx;
+        });
+        // Either one name column, or separate first/last name columns ("First Last").
+        const useSplitName = colMap.name === undefined && (colMap.first !== undefined || colMap.last !== undefined);
+        if (colMap.name === undefined && !useSplitName) {
+          showCadetStatus("No name column found. Use a header such as name, or first and last name columns.", "err");
+          return;
+        }
+
+        const get = (row, field) => (colMap[field] === undefined ? "" : String(row[colMap[field]] ?? "").trim());
+        const readName = (row) => (useSplitName
+          ? [get(row, "first"), get(row, "last")].filter(Boolean).join(" ")
+          : get(row, "name"));
+        const now = new Date();
+        const today = localIsoDate(now);
+        let created = 0;
+        let updated = 0;
+        let already = 0;
+        let warnings = 0;
+        let noName = 0;
+        let duplicates = 0;
+        const touched = new Map(); // cadet id -> name, for cadets this file has already handled
+        const findByName = (name) => cadets.find((c) => String(c.name || "").trim().toLowerCase() === name.toLowerCase());
+
+        dataRows.forEach((row) => {
+          const name = readName(row);
+          if (!name) { noName++; return; }
+
+          const typedId = get(row, "id");
+          let existing = null;
+          let matchedById = false;
+          const byId = typedId ? cadets.find((c) => c.id === typedId) || null : null;
+          if (byId && touched.has(byId.id) && touched.get(byId.id).toLowerCase() !== name.toLowerCase()) {
+            // This ID already belongs to a different person handled earlier in this file: create a new cadet.
+            existing = null;
+          } else if (byId) {
+            existing = byId;
+            matchedById = true;
+          } else {
+            // No cadet has this ID (or no ID given): fall back to a case-insensitive name match.
+            existing = findByName(name);
+          }
+
+          // Same cadet (same ID and name) listed again in this file: count it and leave it alone.
+          if (existing && matchedById && touched.has(existing.id)) { duplicates++; return; }
+
+          const hasLevel = colMap.level !== undefined;
+          const level = hasLevel ? parseAsLevel(get(row, "level")) : null;
+
+          // Blank or unparseable cells never overwrite existing data.
+          let commissionDate = "";
+          if (colMap.date !== undefined) {
+            const raw = get(row, "date");
+            commissionDate = parseCadetDate(raw);
+            if (raw && !commissionDate) warnings++;
+          }
+          const effectiveDate = commissionDate || (existing?.commissionDate || "");
+          const isDone = !!effectiveDate && effectiveDate <= today;
+
+          if (existing) {
+            existing.name = name;
+            if (level) {
+              existing.asBase = level;
+              existing.asYear = schoolYearStart(now);
+            }
+            if (commissionDate) existing.commissionDate = commissionDate;
+            // Already-commissioned cadets are updated here and then removed by the sweep below.
+            if (isDone) already++; else updated++;
+            touched.set(existing.id, name);
+          } else if (isDone) {
+            already++;
+          } else {
+            const id = uniqueCadetId(typedId || cadetIdFromName(name));
+            cadets.push({
+              id,
+              name,
+              commissionDate: commissionDate || "",
+              asBase: level,
+              asYear: level ? schoolYearStart(now) : null
+            });
+            touched.set(id, name);
+            created++;
+          }
+        });
+
+        saveExtended();
+        runCommissioningSweep();
+        const imported = created + updated;
+        const noNameNote = noName ? `, ${noName} rows without a name ignored` : "";
+        const duplicateNote = duplicates ? `, ${duplicates} duplicate rows` : "";
+        showCadetStatus(
+          `Imported ${imported} cadets: ${created} new, ${updated} updated, ${already} already commissioned (skipped), ${warnings} date warnings${noNameNote}${duplicateNote}.`,
+          imported ? "ok" : "err"
+        );
+      };
+      reader.readAsText(file);
+    }
     // ---- Events ----
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1322,6 +2100,43 @@
       e.target.value = "";
     });
 
+    document.getElementById("addCadetBtn")?.addEventListener("click", () => openCadetModal());
+    document.getElementById("cancelCadetModalBtn")?.addEventListener("click", closeCadetModal);
+    document.getElementById("cadetForm")?.addEventListener("submit", saveCadetForm);
+    document.getElementById("exportCadetsBtn")?.addEventListener("click", exportCadetsCsv);
+    document.getElementById("cadetTemplateBtn")?.addEventListener("click", downloadCadetTemplate);
+    document.getElementById("importCadetsInput")?.addEventListener("change", (e) => {
+      if (e.target.files?.[0]) importCadetsCsv(e.target.files[0]);
+      e.target.value = "";
+    });
+    // Action buttons carry their values in data-* attributes; values are never placed in inline handlers.
+    document.addEventListener("click", (e) => {
+      const btn = e.target instanceof Element ? e.target.closest("[data-action]") : null;
+      if (!btn) return;
+      const { action, id, barcode } = btn.dataset;
+      if (action === "edit-item") window.editItem(barcode);
+      else if (action === "delete-item") window.deleteItem(barcode);
+      else if (action === "issue-cadet") window.assignToCadet(id);
+      else if (action === "edit-cadet") window.editCadet(id);
+      else if (action === "commission-cadet") window.commissionNow(id);
+      else if (action === "open-bin") window.openBin(id);
+      else if (action === "print-bin") window.printBin(id);
+    });
+
+    // A page left open past midnight (or past a school-year boundary) catches up when it is seen again.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        runCommissioningSweep();
+        renderCadets();
+      }
+    });
+    // Also sweep every minute so a page left open on a commission date or an Aug 1 school-year change updates without a reload.
+    setInterval(() => {
+      const before = cadets.length;
+      runCommissioningSweep();
+      if (cadets.length !== before || schoolYearStart(new Date()) !== renderedSchoolYear) renderCadets();
+    }, 60 * 1000);
+
     document.getElementById("clearHistoryBtn").addEventListener("click", () => {
       if (!confirm("Clear movement log?")) return;
       logs = [];
@@ -1337,21 +2152,24 @@
         .map((s) => s.trim())
         .filter(Boolean);
       const name = document.getElementById("fName").value.trim();
+      const size = document.getElementById("fSize").value.trim();
       const location = document.getElementById("fLocation").value.trim();
       const qty = Math.max(0, parseInt(document.getElementById("fQty").value, 10) || 0);
 
       if (editingOriginalBarcode) {
         const idx = items.findIndex((i) => i.barcode === editingOriginalBarcode);
-        if (idx !== -1) items[idx] = { barcode, aliases, name, location, qty };
+        if (idx !== -1) items[idx] = { ...items[idx], barcode, aliases, name, size, location, qty };
+        if (editingOriginalBarcode !== barcode) rekeyItemBarcode(editingOriginalBarcode, barcode);
       } else {
         const existing = findItemByCode(barcode);
         if (existing) {
           existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
           existing.name = name;
+          existing.size = size;
           existing.location = location;
           existing.qty = qty;
         } else {
-          items.push({ barcode, aliases, name, location, qty });
+          items.push({ barcode, aliases, name, size, location, qty, extra: {} });
         }
       }
 
@@ -1365,7 +2183,7 @@
       renderInventory();
       renderHistory();
       closeModal();
-      setStatus(`Saved <strong>${escapeHtml(name)}</strong> (${escapeHtml(barcode)}). You can scan it again in IN, OUT, or LOOKUP mode.`, "ok");
+      setStatus(`Saved <strong>${escapeHtml(displayName(savedItem))}</strong> (${escapeHtml(barcode)}). You can scan it again in IN, OUT, or LOOKUP mode.`, "ok");
     });
 
     document.getElementById("genBtn").addEventListener("click", generateBarcode);
@@ -1381,12 +2199,12 @@
     });
 
     // Init
+    try { localStorage.removeItem(STORAGE_ARCHIVE); } catch (error) { console.warn("Archive cleanup skipped:", error); }
     runCommissioningSweep();
     renderInventory();
     renderHistory();
     renderCadets();
     renderBins();
-    renderArchive();
     generateBarcode();
   </script>
 </body>
