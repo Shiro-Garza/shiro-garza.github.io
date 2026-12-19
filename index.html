@@ -394,6 +394,54 @@
 
     .quick-tests button:hover { background: var(--light-bg); }
 
+    .inv-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .inv-filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+
+    .inv-filter-group + .inv-filter-group {
+      padding-left: 0.75rem;
+      border-left: 1px solid var(--border);
+    }
+
+    .inv-filter {
+      background: #fff;
+      color: var(--navy);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.7rem;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .inv-filter:hover { border-color: var(--navy); }
+
+    .inv-filter.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+
+    .inv-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.15rem; }
+
+    @media (max-width: 520px) {
+      .inv-filter-group + .inv-filter-group {
+        padding-left: 0;
+        border-left: 0;
+      }
+    }
+
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
     .catalog-card {
       background: #fff;
@@ -452,6 +500,12 @@
       margin: -1px;
       padding: 0;
       border: 0;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
     }
     label.btn[tabindex]:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
   </style>
@@ -533,6 +587,18 @@
         </h2>
         <div class="row">
           <input id="searchInput" class="grow" type="text" aria-label="Filter inventory" placeholder="Filter by barcode, alias, name, size, location or other fields..." />
+        </div>
+        <div class="inv-filters">
+          <div class="inv-filter-group" role="group" aria-label="Uniform">
+            <button type="button" class="inv-filter" data-filter="Dress" aria-pressed="false">Dress</button>
+            <button type="button" class="inv-filter" data-filter="OCP" aria-pressed="false">OCP</button>
+            <button type="button" class="inv-filter" data-filter="PT" aria-pressed="false">PT</button>
+            <button type="button" class="inv-filter" data-filter="Other" aria-pressed="false">Other</button>
+          </div>
+          <div class="inv-filter-group" role="group" aria-label="Gender">
+            <button type="button" class="inv-filter" data-filter="Male" aria-pressed="false">Male</button>
+            <button type="button" class="inv-filter" data-filter="Female" aria-pressed="false">Female</button>
+          </div>
         </div>
         <div id="inventoryStatus" class="status-box" style="display:none"></div>
         <div class="catalog-grid" id="inventoryBody"></div>
@@ -642,6 +708,18 @@
           <input id="fSize" type="text" placeholder="e.g., MEDIUM REGULAR" />
         </div>
         <div class="field">
+          <label for="fType">Category (optional)</label>
+          <select id="fType">
+            <option value="">Auto from name</option>
+            <option value="Dress">Dress</option>
+            <option value="OCP">OCP</option>
+            <option value="PT">PT</option>
+            <option value="Male">Male</option>
+            <option value="Female">Female</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="fLocation">Location / Bin</label>
           <input id="fLocation" type="text" placeholder="e.g., SHELF-A1" />
         </div>
@@ -719,14 +797,16 @@
         aliases: ["8440-01-381-5531", "718020002996", "2F2203642373735000274D00"],
         name: "NECKTIE (1 EA)",
         location: "SHELF-A1",
-        qty: 1
+        qty: 1,
+        type: "Dress"
       },
       {
         barcode: "8430014561822",
         aliases: ["8430-01-456-1822", "718020019819", "2F2203755335839000046F61"],
         name: "Shoes, Men's — 9D (1 EA)",
         location: "SHELF-A1",
-        qty: 1
+        qty: 1,
+        type: "Male"
       }
     ];
 
@@ -1109,6 +1189,7 @@
         item.barcode,
         ...(item.aliases || []),
         item.name,
+        item.type,
         item.size || "",
         displayName(item),
         item.location || "",
@@ -1670,6 +1751,7 @@
         i.barcode,
         (i.aliases || []).join(";"),
         i.name,
+        i.type,
         i.size || "",
         i.location || "",
         i.qty,
@@ -2169,7 +2251,7 @@
           existing.location = location;
           existing.qty = qty;
         } else {
-          items.push({ barcode, aliases, name, size, location, qty, extra: {} });
+          items.push({ barcode, aliases, name,type, size, location, qty, extra: {} });
         }
       }
 
