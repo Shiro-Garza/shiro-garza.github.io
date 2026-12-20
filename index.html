@@ -720,6 +720,12 @@
       border-left: 0;
     }
 
+    .inv-filter-scroll {
+      max-height: 190px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
     .inv-filter {
       display: flex;
       align-items: center;
@@ -1463,19 +1469,11 @@
                   </div>
                 </div>
                 <div class="size-dim">
-                  <div class="size-dim-head"><span class="size-dim-name">Number size</span><span id="sizeLabel-number" class="size-range-label">No data</span></div>
+                  <div class="size-dim-head"><span class="size-dim-name">Hat size</span><span id="sizeLabel-hat" class="size-range-label">No data</span></div>
                   <div class="size-slider">
-                    <div class="size-slider-track"><div id="sizeFill-number" class="size-slider-fill"></div></div>
-                    <input id="sizeMin-number" data-dim="number" data-bound="min" type="range" min="0" max="0" value="0" step="1" aria-label="Minimum number size" />
-                    <input id="sizeMax-number" data-dim="number" data-bound="max" type="range" min="0" max="0" value="0" step="1" aria-label="Maximum number size" />
-                  </div>
-                </div>
-                <div class="size-dim">
-                  <div class="size-dim-head"><span class="size-dim-name">Width</span><span id="sizeLabel-width" class="size-range-label">No data</span></div>
-                  <div class="size-slider">
-                    <div class="size-slider-track"><div id="sizeFill-width" class="size-slider-fill"></div></div>
-                    <input id="sizeMin-width" data-dim="width" data-bound="min" type="range" min="0" max="0" value="0" step="1" aria-label="Minimum width" />
-                    <input id="sizeMax-width" data-dim="width" data-bound="max" type="range" min="0" max="0" value="0" step="1" aria-label="Maximum width" />
+                    <div class="size-slider-track"><div id="sizeFill-hat" class="size-slider-fill"></div></div>
+                    <input id="sizeMin-hat" data-dim="hat" data-bound="min" type="range" min="0" max="0" value="0" step="1" aria-label="Minimum hat size" />
+                    <input id="sizeMax-hat" data-dim="hat" data-bound="max" type="range" min="0" max="0" value="0" step="1" aria-label="Maximum hat size" />
                   </div>
                 </div>
               </div>
@@ -1615,26 +1613,63 @@
             <button id="clearHistoryBtn" class="btn secondary" type="button">Clear Log</button>
           </span>
         </h2>
+        <p class="small-note">Shows check-ins, check-outs, and shipments only. Lookups are not logged.</p>
         <div class="row">
           <input id="historySearch" class="grow" type="search" aria-label="Search movement log" placeholder="Search by item, code, cadet, operator, action, or note..." />
           <span id="historyCount" class="small-note" style="align-self:center;margin:0;"></span>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Time</th>
-                <th>Action</th>
-                <th>Code</th>
-                <th>Item</th>
-                <th>Delta</th>
-                <th>By</th>
-                <th>Notes</th>
-              </tr>
-            </thead>
-            <tbody id="historyBody"></tbody>
-          </table>
+        <div class="inv-filter-bar">
+          <button id="historyFilterToggleBtn" class="btn secondary inv-filter-toggle" type="button" aria-expanded="false" aria-controls="historyFilterPanel">
+            Filters <span id="historyActiveFilterCount" class="filter-count" hidden></span>
+          </button>
         </div>
+        <div class="inv-layout">
+          <aside id="historyFilterPanel" class="inv-filters" aria-label="Log filters">
+            <div class="inv-filter-head">
+              <span class="inv-filter-title">Filters</span>
+              <button id="historyClearFiltersBtn" class="filter-clear-link" type="button" style="display:none;">Clear all</button>
+              <button id="historyFilterCloseBtn" class="inv-filter-close" type="button" aria-label="Close filters">×</button>
+            </div>
+            <details class="inv-filter-section" open>
+              <summary>Action</summary>
+              <div id="historyActionFilters" class="inv-filter-group" role="group" aria-label="Action filters"></div>
+            </details>
+            <details class="inv-filter-section" open>
+              <summary>Cadet</summary>
+              <div id="historyCadetFilters" class="inv-filter-group inv-filter-scroll" role="group" aria-label="Cadet filters"></div>
+            </details>
+            <details class="inv-filter-section" open>
+              <summary>Item</summary>
+              <div id="historyItemFilters" class="inv-filter-group inv-filter-scroll" role="group" aria-label="Item filters"></div>
+            </details>
+            <details class="inv-filter-section" open>
+              <summary>Processed by</summary>
+              <div id="historyOperatorFilters" class="inv-filter-group" role="group" aria-label="Operator filters"></div>
+            </details>
+            <div class="inv-filter-foot">
+              <button id="historyFilterDoneBtn" class="btn" type="button">Done</button>
+            </div>
+          </aside>
+          <div class="inv-results">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Action</th>
+                    <th>Code</th>
+                    <th>Item</th>
+                    <th>Delta</th>
+                    <th>By</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="historyBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div id="historyFilterBackdrop" class="inv-filter-backdrop" hidden></div>
       </div>
     </section>
 
@@ -1944,12 +1979,13 @@
       "Accoutrements", "CWG", "Socks", "Boots", "PC", "Tie", "Flight Cap", "Shoes",
       "Ranks", "Patches", "Name tape", "US Flag", "USAF tape", "ROTC patch"
     ];
-    // Size filters: one range per size part. minKey / maxKey are null when that end is open.
+    // Size filters follow the Item Master size charts: OCP size (letter + length),
+    // OCP shirt and sock sizes (letter), and OCP cover sizes (hat size).
+    // minKey / maxKey are null when that end is open.
     const SIZE_DIMENSIONS = [
-      { key: "letter", label: "Size", order: ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"] },
+      { key: "letter", label: "Size", order: ["XXS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"] },
       { key: "length", label: "Length", order: ["X-Short", "Short", "Regular", "Long", "X-Long"] },
-      { key: "number", label: "Number size", numeric: true },
-      { key: "width", label: "Width", order: ["Narrow", "Regular", "Wide", "X-Wide"] }
+      { key: "hat", label: "Hat size", numeric: true }
     ];
     function emptySizeState() {
       const state = {};
@@ -2122,11 +2158,6 @@
       if (item.itemType && !ITEM_TYPES.includes(item.itemType)) item.itemType = "";
     }
 
-    function widthFromCode(code) {
-      const map = { C: "Narrow", B: "Narrow", N: "Narrow", D: "Regular", M: "Regular", E: "Wide", W: "Wide", EE: "X-Wide", EEE: "X-Wide", XW: "X-Wide" };
-      return map[code] || "";
-    }
-
     function displaySizeNumber(value) {
       const n = Number(value);
       if (!isFinite(n)) return String(value);
@@ -2137,23 +2168,21 @@
       return fracMap[frac] ? `${whole} ${fracMap[frac]}` : String(n);
     }
 
-    // Split one item size string into chart parts: letter size, length, number, width.
-    // Handles "M Regular", "3XL X-Long", "6 1/2" (hat), "9D" (shoe), "28XS" (waist + length),
+    // Split one item size string into chart parts: letter size, length, and hat size.
+    // Handles "M Regular", "3XL X-Long", "2XL", "6 1/2" (hat), "28XS" (waist + length),
     // and chart names like "XS Shirt" or "S Sock".
     function parseSizeParts(size) {
       const raw = String(size ?? "").trim().toUpperCase().replace(/[_\-]+/g, " ").replace(/\s+/g, " ");
-      const parts = { letter: "", length: "", number: "", width: "" };
+      const parts = { letter: "", length: "", hat: "" };
       if (!raw) return parts;
+      // Hat / cover sizes: whole inches plus an eighth fraction, for example "6 1/2".
       const frac = raw.match(/\b(\d+)\s+(\d+)\s*\/\s*(\d+)\b/);
-      if (frac && Number(frac[3])) parts.number = String(Number(frac[1]) + Number(frac[2]) / Number(frac[3]));
+      if (frac && Number(frac[3])) parts.hat = String(Number(frac[1]) + Number(frac[2]) / Number(frac[3]));
       if (/\bX\s*SHORT\b|\bXSHORT\b|\bEXTRA\s*SHORT\b/.test(raw)) parts.length = "X-Short";
       else if (/\bSHORT\b/.test(raw)) parts.length = "Short";
       else if (/\bX\s*LONG\b|\bXLONG\b|\bEXTRA\s*LONG\b/.test(raw)) parts.length = "X-Long";
       else if (/\bLONG\b/.test(raw)) parts.length = "Long";
       else if (/\bREG(?:ULAR)?\b|\bMED\b/.test(raw)) parts.length = "Regular";
-      if (/\bEXTRA\s*WIDE\b|\bX\s*WIDE\b|\bXWIDE\b/.test(raw)) parts.width = "X-Wide";
-      else if (/\bWIDE\b/.test(raw)) parts.width = "Wide";
-      else if (/\bNARROW\b/.test(raw)) parts.width = "Narrow";
       let s = raw;
       s = s.replace(/\b(?:XX|2X)\s*SMALL\b/g, "XXS");
       s = s.replace(/\b(?:X|EXTRA)\s*SMALL\b/g, "XS");
@@ -2162,12 +2191,12 @@
       s = s.replace(/\b(?:3X|XXX)\s*LARGE\b/g, "3XL");
       s = s.replace(/\b(?:4X|XXXX)\s*LARGE\b/g, "4XL");
       s = s.replace(/\b(?:5X|XXXXX)\s*LARGE\b/g, "5XL");
-      s = s.replace(/\b(?:XX|2X)\s*LARGE\b/g, "XXL");
+      s = s.replace(/\b(?:XX|2X)\s*LARGE\b/g, "2XL");
       s = s.replace(/\b(?:X|EXTRA)\s*LARGE\b/g, "XL");
       s = s.replace(/\bLARGE\b/g, "L");
-      s = s.replace(/\b2XL\b/g, "XXL");
+      s = s.replace(/\bXXL\b/g, "2XL");
       s = s.replace(/\bXXXL\b/g, "3XL");
-      const letterRe = /^(XXS|XS|S|M|L|XL|XXL|3XL|4XL|5XL)$/;
+      const letterRe = /^(XXS|XS|S|M|L|XL|2XL|3XL|4XL|5XL)$/;
       const tokens = s ? s.split(" ") : [];
       const letter = tokens.find((t) => letterRe.test(t));
       if (letter) parts.letter = letter;
@@ -2176,17 +2205,13 @@
         if (letterRe.test(t)) continue;
         const waistLen = t.match(/^(\d+(?:\.\d+)?)(XXS|XS|S|R|L|XL)$/);
         if (waistLen) {
-          if (!parts.number) parts.number = waistLen[1];
           if (!parts.length) parts.length = waistLengthMap[waistLen[2]];
           continue;
         }
-        const numCode = t.match(/^(\d+(?:\.\d+)?)([A-Z]{1,4})$/);
-        if (numCode) {
-          if (!parts.number) parts.number = numCode[1];
-          if (!parts.width) parts.width = widthFromCode(numCode[2]);
-          continue;
-        }
-        if (!parts.number && /^\d+(?:\.\d+)?$/.test(t)) parts.number = t;
+        if (parts.hat || !/^\d+(?:\.\d+)?$/.test(t)) continue;
+        // Cover sizes in the chart run from 6 3/8 to 7 7/8 (whole 6, 7, or 8).
+        const n = Number(t);
+        if (n >= 6 && n <= 8) parts.hat = t;
       }
       return parts;
     }
@@ -2343,7 +2368,8 @@
 
     let items = loadJson(STORAGE_ITEMS, DEFAULT_ITEMS);
     items.forEach(migrateLegacyItem);
-    let logs = loadJson(STORAGE_LOGS, []);
+    // Lookups are not movements, so old LOOKUP rows are dropped on load.
+    let logs = loadJson(STORAGE_LOGS, []).filter((l) => l && typeof l === "object" && l.action !== "LOOKUP");
     let cadets = loadJson(STORAGE_CADETS, []);
     let bins = loadJson(STORAGE_BINS, []);
     let issued = loadJson(STORAGE_ISSUED, []);
@@ -2891,7 +2917,7 @@
             operator: svc,
             binId: sourceBin ? sourceBin.id : null
           });
-          addLog(kind === "borrowed" ? "BORROW" : "ISSUE", item.barcode, `${displayName(item)} → ${c.name}`, `-${qty}`, `Check out (${kind}) to ${c.name} from bin ${binName}; serviced by ${svc}; qty ${qty}`);
+          addLog(kind === "borrowed" ? "BORROW" : "ISSUE", item.barcode, `${displayName(item)} → ${c.name}`, `-${qty}`, `Check out (${kind}) to ${c.name} from bin ${binName}; serviced by ${svc}; qty ${qty}`, c.name);
           setStatus(`<strong>CHECK OUT (${kind.toUpperCase()}):</strong> ${escapeHtml(displayName(item))} × ${qty} → ${escapeHtml(c.name)} · Bin: ${escapeHtml(binName)} · Serviced by: ${escapeHtml(svc)}`, "ok");
         } else {
           const matches = issued.filter((x) => x.cadetId === c.id && normalizeCode(x.barcode) === normalizeCode(item.barcode));
@@ -2916,11 +2942,11 @@
           item.qty += qty;
           if (qty >= (Number(record.qty) || 0)) issued = issued.filter((x) => x !== record);
           else record.qty -= qty;
-          addLog("RETURN", item.barcode, `${displayName(item)} ← ${c.name}`, `+${qty}`, `Turned in (${recordKind}) by ${c.name} into bin ${binName}; serviced by ${svc}; qty ${qty}`);
+          addLog("RETURN", item.barcode, `${displayName(item)} ← ${c.name}`, `+${qty}`, `Turned in (${recordKind}) by ${c.name} into bin ${binName}; serviced by ${svc}; qty ${qty}`, c.name);
           setStatus(`<strong>CHECK IN (${recordKind.toUpperCase()}):</strong> ${escapeHtml(displayName(item))} × ${qty} ← ${escapeHtml(c.name)} · Into bin: ${escapeHtml(binName)} · Serviced by: ${escapeHtml(svc)}`, "ok");
         }
       } else {
-        addLog("LOOKUP", code, displayName(item), "0");
+        // Lookups are not logged. Only check-ins, check-outs, and shipments go in the log.
         setStatus(
           `<strong>${escapeHtml(displayName(item))}</strong> • Code: ${escapeHtml(item.barcode)} • Bin: ${escapeHtml(item.location || "—")} • Qty: <strong>${item.qty}</strong>`,
           "ok"
@@ -2931,12 +2957,17 @@
       scheduleRender();
     }
 
-    function addLog(action, code, name, delta, notes = "") {
+    function addLog(action, code, name, delta, notes = "", cadet = "") {
+      if (action === "LOOKUP") return;
+      // Movement rows read "Item → Cadet" or "Item ← Cadet"; split that into item and cadet fields.
+      const arrow = String(name || "").match(/^(.+?)\s+[→←]\s+(.+)$/);
       logs.unshift({
         time: new Date().toLocaleString(),
         action,
         code,
         name,
+        item: arrow ? arrow[1].trim() : String(name || "").trim(),
+        cadet: cadet || (arrow ? arrow[2].trim() : ""),
         delta,
         operator: currentUser ? currentUser.name : "System",
         role: currentUser ? currentUser.role : "",
@@ -3064,12 +3095,93 @@
       }).join("") : '<div class="empty-state">No inventory items match your search or filters.</div>';
     }
 
+    // ---- Movement log filters ----
+    // Log rows carry action, cadet, item, and operator fields. Older rows store the cadet only in the name or notes.
+    let historyFilters = { action: new Set(), cadet: new Set(), item: new Set(), operator: new Set() };
+
+    function logItemName(l) {
+      if (l.item) return String(l.item);
+      return String(l.name || "").replace(/\s+[→←]\s+.+$/, "").trim();
+    }
+
+    function logCadetName(l) {
+      if (Object.prototype.hasOwnProperty.call(l, "cadet")) return String(l.cadet || "");
+      const arrow = String(l.name || "").match(/\s+[→←]\s+(.+)$/);
+      if (arrow) return arrow[1].trim();
+      if (!["ISSUE", "BORROW", "RETURN"].includes(l.action)) return "";
+      const note = String(l.notes || "").match(/(?:^|\s)(?:to|by)\s+(.+?)(?:\s+from bin|\s+into bin|;|\s*$)/);
+      return note ? note[1].trim() : "";
+    }
+
+    function logOperator(l) {
+      return String(l.operator || "—");
+    }
+
+    // Filter choices come from the log rows themselves, so they always match what is shown.
+    function historyFilterOptions() {
+      const actions = new Set(), cadets = new Set(), items = new Set(), operators = new Set();
+      logs.forEach((l) => {
+        if (l.action) actions.add(l.action);
+        const c = logCadetName(l);
+        if (c) cadets.add(c);
+        const it = logItemName(l);
+        if (it) items.add(it);
+        operators.add(logOperator(l));
+      });
+      const actionOrder = ["RETURN", "ISSUE", "BORROW", "SHIPMENT IN", "BIN IN", "BIN OUT", "SHIPMENT BIN", "ADD ITEM", "EDIT ITEM", "DELETE ITEM", "ADD BIN", "DELETE BIN", "COMMISSION", "CLEAR LOG"];
+      const rank = (a) => { const i = actionOrder.indexOf(a); return i === -1 ? actionOrder.length : i; };
+      const byText = (a, b) => String(a).localeCompare(String(b), undefined, { sensitivity: "base" });
+      return {
+        action: [...actions].sort((a, b) => rank(a) - rank(b) || byText(a, b)),
+        cadet: [...cadets].sort(byText),
+        item: [...items].sort(byText),
+        operator: [...operators].sort(byText)
+      };
+    }
+
+    function renderHistoryFilterGroup(hostId, kind, values) {
+      const host = document.getElementById(hostId);
+      if (!host) return;
+      // Drop active filters that no longer exist after a clear or log cap.
+      const valid = new Set(values);
+      historyFilters[kind].forEach((v) => { if (!valid.has(v)) historyFilters[kind].delete(v); });
+      host.innerHTML = values.length
+        ? values.map((v) => {
+          const on = historyFilters[kind].has(v);
+          return `<button type="button" class="inv-filter hist-filter${on ? " active" : ""}" data-kind="${kind}" data-value="${escapeHtml(v)}" aria-pressed="${on ? "true" : "false"}">${escapeHtml(v)}</button>`;
+        }).join("")
+        : '<span class="small-note" style="margin:0;">No entries yet</span>';
+    }
+
+    function syncHistoryFilterUi() {
+      const count = Object.values(historyFilters).reduce((n, set) => n + set.size, 0);
+      const badge = document.getElementById("historyActiveFilterCount");
+      if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
+      const clearBtn = document.getElementById("historyClearFiltersBtn");
+      if (clearBtn) clearBtn.style.display = count ? "" : "none";
+    }
+
+    function historyRows() {
+      const query = (document.getElementById("historySearch")?.value || "").trim().toLowerCase();
+      return logs.filter((l) => {
+        if (historyFilters.action.size && !historyFilters.action.has(l.action)) return false;
+        if (historyFilters.cadet.size && !historyFilters.cadet.has(logCadetName(l))) return false;
+        if (historyFilters.item.size && !historyFilters.item.has(logItemName(l))) return false;
+        if (historyFilters.operator.size && !historyFilters.operator.has(logOperator(l))) return false;
+        if (!query) return true;
+        return [l.time, l.action, l.code, l.name, l.delta, l.operator, l.role, l.notes].join(" ").toLowerCase().includes(query);
+      });
+    }
+
     function renderHistory() {
       const tbody = document.getElementById("historyBody");
-      const query = (document.getElementById("historySearch")?.value || "").trim().toLowerCase();
-      const rows = query
-        ? logs.filter((l) => [l.time, l.action, l.code, l.name, l.delta, l.operator, l.role, l.notes].join(" ").toLowerCase().includes(query))
-        : logs;
+      const options = historyFilterOptions();
+      renderHistoryFilterGroup("historyActionFilters", "action", options.action);
+      renderHistoryFilterGroup("historyCadetFilters", "cadet", options.cadet);
+      renderHistoryFilterGroup("historyItemFilters", "item", options.item);
+      renderHistoryFilterGroup("historyOperatorFilters", "operator", options.operator);
+      syncHistoryFilterUi();
+      const rows = historyRows();
       const countEl = document.getElementById("historyCount");
       if (countEl) countEl.textContent = logs.length ? `${rows.length} of ${logs.length} entries` : "";
       tbody.innerHTML = rows.length
@@ -3087,15 +3199,12 @@
         `
         )
         .join("")
-        : `<tr><td colspan="7" class="empty-state">${logs.length ? "No log entries match your search." : "No movement yet. Scan, receive, or check out an item to start the log."}</td></tr>`;
+        : `<tr><td colspan="7" class="empty-state">${logs.length ? "No log entries match your search or filters." : "No movements yet. Check out, check in, or receive a shipment to start the log."}</td></tr>`;
     }
 
     function exportHistoryCsv() {
       if (!can("viewLogs")) { alert("Your role cannot view or export the log."); return; }
-      const query = (document.getElementById("historySearch")?.value || "").trim().toLowerCase();
-      const rows = query
-        ? logs.filter((l) => [l.time, l.action, l.code, l.name, l.delta, l.operator, l.role, l.notes].join(" ").toLowerCase().includes(query))
-        : logs;
+      const rows = historyRows();
       const header = ["time", "action", "code", "item", "delta", "operator", "role", "notes"];
       const csv = [
         header.map(csvQuote).join(","),
@@ -3591,7 +3700,7 @@
           b.contents[code] = current - qty; item.qty -= qty;
           issued.push({ cadetId: c.id, cadetName: c.name, barcode: code, itemName: displayName(item), qty, kind, issuedAt: new Date().toISOString(), operator: currentUser ? currentUser.name : "", binId: b.id });
         }
-        addLog(kind === "borrowed" ? "BORROW" : "ISSUE", code, `${displayName(item)} → ${c.name}`, `-${qty}`, kind);
+        addLog(kind === "borrowed" ? "BORROW" : "ISSUE", code, `${displayName(item)} → ${c.name}`, `-${qty}`, kind, c.name);
       }
       saveExtended();
       showToast(action === "add" ? `Added ${qty} to ${escapeHtml(b.name)}.` : action === "remove" ? `Removed ${qty} from ${escapeHtml(b.name)}.` : `Moved ${qty} to cadet.`);
@@ -4326,6 +4435,45 @@
     document.getElementById("cadetSearch")?.addEventListener("input", debounce(renderCadets, 100));
     document.getElementById("historySearch")?.addEventListener("input", debounce(renderHistory, 100));
     document.getElementById("exportHistoryBtn")?.addEventListener("click", exportHistoryCsv);
+
+    // Movement log filters use the same sidebar / drawer pattern as inventory and cadets.
+    document.getElementById("historyFilterPanel")?.addEventListener("click", (e) => {
+      const btn = e.target instanceof Element ? e.target.closest(".hist-filter") : null;
+      if (!btn) return;
+      const set = historyFilters[btn.dataset.kind];
+      if (!set) return;
+      const value = btn.dataset.value;
+      if (set.has(value)) set.delete(value); else set.add(value);
+      renderHistory();
+    });
+    document.getElementById("historyClearFiltersBtn")?.addEventListener("click", () => {
+      historyFilters = { action: new Set(), cadet: new Set(), item: new Set(), operator: new Set() };
+      document.querySelectorAll("#historyFilterPanel .inv-filter-section").forEach((section) => { section.open = true; });
+      renderHistory();
+    });
+    const historyFilterToggleBtn = document.getElementById("historyFilterToggleBtn");
+    const historyFilterPanel = document.getElementById("historyFilterPanel");
+    const historyFilterBackdrop = document.getElementById("historyFilterBackdrop");
+    const historyFilterLayout = window.matchMedia("(max-width: 899px)");
+    function setHistoryFilterPanelOpen(open) {
+      if (!historyFilterPanel || !historyFilterToggleBtn) return;
+      historyFilterPanel.hidden = !open;
+      historyFilterToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      const drawer = open && historyFilterLayout.matches;
+      if (historyFilterBackdrop) historyFilterBackdrop.hidden = !drawer;
+      document.body.classList.toggle("filter-drawer-open", drawer);
+    }
+    if (historyFilterPanel && historyFilterToggleBtn) {
+      setHistoryFilterPanelOpen(!historyFilterLayout.matches);
+      historyFilterLayout.addEventListener("change", (e) => setHistoryFilterPanelOpen(!e.matches));
+      historyFilterToggleBtn.addEventListener("click", () => setHistoryFilterPanelOpen(true));
+      document.getElementById("historyFilterCloseBtn")?.addEventListener("click", () => setHistoryFilterPanelOpen(false));
+      document.getElementById("historyFilterDoneBtn")?.addEventListener("click", () => setHistoryFilterPanelOpen(false));
+      historyFilterBackdrop?.addEventListener("click", () => setHistoryFilterPanelOpen(false));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && historyFilterLayout.matches && !historyFilterPanel.hidden) setHistoryFilterPanelOpen(false);
+      });
+    }
     document.querySelectorAll(".inv-filter[data-filter]").forEach((btn) => {
       btn.addEventListener("click", () => toggleInventoryFilter(btn.dataset.filter, btn.dataset.kind));
     });

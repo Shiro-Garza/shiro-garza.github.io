@@ -254,11 +254,11 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
 - A `Filters` button with an active-filter count badge appears above the grid on mobile. Tapping it opens the drawer.
 - The drawer has a close `×` button, a sticky `Done` button, and `Clear all`. Tapping the backdrop, tapping Done, or pressing Escape closes it. The page behind the drawer does not scroll while it is open.
 - The filter layout switches automatically when the screen crosses 900 px.
-- **Size sliders:** the sidebar/drawer has a **Size** section with four separate range sliders, each with two handles (minimum and maximum):
-  - **Size:** letter sizes in order `XXS`, `XS`, `S`, `M`, `L`, `XL`, `XXL`, `3XL`, `4XL`, `5XL`.
-  - **Length:** `X-Short`, `Short`, `Regular`, `Long`, `X-Long`.
-  - **Number size:** numeric sizes sorted by value (for example `6.5`, `9`, `10`, `36`, `40`).
-  - **Width:** `Narrow`, `Wide`.
+- **Size sliders:** the sidebar/drawer has a **Size** section with three separate range sliders, each with two handles (minimum and maximum). The sliders follow the size charts in the Item Master:
+  - **Size:** letter sizes from the OCP size, shirt size, and sock size tables, in order `XXS`, `XS`, `S`, `M`, `L`, `XL`, `2XL`, `3XL`, `4XL`, `5XL`.
+  - **Length:** garment lengths from the OCP size table: `X-Short`, `Short`, `Regular`, `Long`, `X-Long`.
+  - **Hat size:** cover sizes from the OCP cover size table: `6 1/2` through `7 7/8`, shown as fractions.
+- The waist (number) slider and the Width slider were removed. The only numeric sizes in the Item Master chart are hat sizes (`OCP COVER SIZE TABLE`), so that slider is labelled **Hat size** and applies to covers and flight caps. Shoe widths are not in the system.
 - **Air Force size tables:** imported items use the `Sizes Available` column for a table name such as `OCP SIZE TABLE`, not a single size value. `sizeOptions(item)` resolves that table to every size in the table.
   - `OCP SIZE TABLE`: `XS`, `S`, `M`, `L`, `XL`, `2XL`, `3XL` with `Short`, `Regular`, `Long`, `X-Long`; `4XL` and `5XL` with `Regular`, `Long`.
   - `OCP COVER SIZE TABLE`: hat sizes `6 1/2`, `6 5/8`, `6 3/4`, `6 7/8`, `7`, `7 1/8`, `7 1/4`, `7 3/8`, `7 1/2`, `7 5/8`, `7 3/4`, `7 7/8`.
@@ -267,9 +267,8 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
   - `PT SIZE TABLE` (alias `AF PT SIZE TABLE`): `XS` to `2XL` with `X-Short`, `Short`, `Regular`, `Long`, `X-Long`.
   - Aliases: `OCP PANTS SIZE TABLE` and `OCP TROUSERS SIZE TABLE` use the OCP size table.
 - An item matches a slider range when at least one of its size options fits every active slider.
-- `parseSizeParts` splits one free-text item size into these four parts. Examples: `M Regular` -> Size `M` + Length `Regular`; `3XL X-Long` -> Size `3XL` + Length `X-Long`; `6 1/2` -> Number size `6.5` shown as `6 1/2`; `9D` -> Number size `9` + Width `Regular`; `6.5EEE` -> Number size `6.5` + Width `X-Wide`; `28XS` -> Number size `28` + Length `X-Short`; `32S` -> Number size `32` + Length `Short`; `MEDIUM REGULAR` -> Size `M` + Length `Regular`; `XS Shirt` -> Size `XS`; `S Sock` -> Size `S`. `XSHORT`, `X-LONG`, `EXTRA SHORT`, and `EXTRA LONG` are also recognized.
-- Width codes: `C`/`B`/`N` -> `Narrow`; `D`/`M` -> `Regular`; `E`/`W` -> `Wide`; `EE`/`EEE`/`XW` -> `X-Wide`. Explicit words `Narrow`, `Wide`, and `Extra Wide` also work.
-- Each slider uses the unique values for its part in the current inventory. Moving a handle filters items to that range. Using more than one slider combines with AND. Items missing a part are hidden while that part's slider is active. The current Item Master has no shoe-size values, so the Width slider shows `No data` until items have shoe sizes or widths.
+- `parseSizeParts` splits one free-text item size into these three parts. Examples: `M Regular` -> Size `M` + Length `Regular`; `3XL X-Long` -> Size `3XL` + Length `X-Long`; `6 1/2` -> Hat size `6.5` shown as `6 1/2`; `7` -> Hat size `7`; `28XS` -> Length `X-Short`; `32S` -> Length `Short`; `MEDIUM REGULAR` -> Size `M` + Length `Regular`; `XS Shirt` -> Size `XS`; `S Sock` -> Size `S`. `XSHORT`, `X-LONG`, `EXTRA SHORT`, and `EXTRA LONG` are also recognized. `XXL` is shown as `2XL` to match the chart.
+- Each slider uses the unique values for its part in the current inventory. Moving a handle filters items to that range. Using more than one slider combines with AND. Items missing a part are hidden while that part's slider is active.
 - Each slider label shows `All`, `No data`, a single value, or the selected range such as `XS – XL` or `Regular – Long`. A slider is disabled when its part has fewer than two values.
 - Each active size slider counts as one active filter for the badge and Clear all.
 - Changing inventory (edit or import) re-clamps or clears size bounds that no longer exist.
@@ -337,6 +336,24 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
 - **Modals:** Close × buttons, click-outside-to-close, and Escape support for item, cadet, and bin dialogs.
 - **Login and feedback:** Show/Hide password button, toast messages for completed actions, clearer mode help text, and keyboard shortcut `/` to focus the search box on Inventory, Cadets, Bins, or History.
 - **Check status:** JavaScript syntax passes. Browser tests passed for login, password toggle, inventory search and clear, cadet search and AS filter, cadet-card Check Out/Check In jump to Scanner, scan check-out and check-in stock updates, bin modal add, shipment bin/item add, history search, admin-only controls, and no console errors. Desktop and mobile layouts were checked with screenshots.
+
+### O. Movement log filters and lookup logging
+
+**User request:** Let the log filter by cadet name, item, and other fields. Do not log lookups; log only IN, OUT, and shipments.
+
+**Implemented in `index.html` (December 20, 2026):**
+
+- **Lookups are not logged:** LOOKUP scans only show the item in the scanner status box. `addLog` ignores any `LOOKUP` action, and old `LOOKUP` rows are dropped when saved data loads.
+- **Log filters:** the History tab has the same filter sidebar on desktop and slide-over drawer on smaller screens as Inventory and Cadets, with an active-filter badge, Clear all, and Done.
+  - **Action:** actions found in the log (`RETURN`, `ISSUE`, `BORROW`, `SHIPMENT IN`, `BIN IN`, `BIN OUT`, `SHIPMENT BIN`, and admin actions when present).
+  - **Cadet:** cadet names from check-out and check-in entries.
+  - **Item:** item names from the log.
+  - **Processed by:** the operator name from the `By` column.
+  - Each group is multi-select (OR inside a group), and groups combine with AND. Cadet and Item lists scroll when long.
+  - Search and filters combine. The entry count and **Export CSV** use the filtered rows.
+- **Log rows store `item` and `cadet` fields** for new entries; older entries derive the cadet from the `Item → Cadet` / `Item ← Cadet` name or the notes text.
+- **Help text** above the log says lookups are not logged.
+- **Check status:** JavaScript syntax passes. Browser tests passed for lookup not logging, check-out/check-in logging with cadet and item fields, log filters by cadet, item, action, and operator, Clear all, export count, and console with no errors.
 
 ---
 
