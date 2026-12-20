@@ -276,6 +276,26 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
 
 **Note:** `Other` remains available for items that do not fit the three uniform types. The chart has no leaf for USSF patches; those are counted under `Patches`.
 
+### L. Scanner speed and ease-of-use upgrades
+
+**User request:** Optimize the barcode scanner so barcodes are very easy to scan.
+
+**Implemented in `index.html` (December 20, 2026):**
+
+- Scan rate raised from 10 to 15 frames per second.
+- Scan box enlarged to up to 96% of camera width (max 720 px) and 68% of camera height (max 360 px), with a 16:9 camera preview for wide 1D barcodes.
+- Native browser `BarcodeDetector` enabled through `useBarCodeDetectorIfSupported` (with ZXing fallback) for faster decoding on supported phones.
+- Active camera track requests 1920 x 1080 ideal resolution and continuous autofocus when the device supports it.
+- Optional **Light** button appears only when the active camera supports a torch/flash. It toggles the light on and off.
+- Screen Wake Lock keeps the phone screen on while the camera is scanning; it is released on Stop.
+- Scan feedback: short beep, 45 ms vibration when supported, and a green border flash on the camera frame.
+- Duplicate-scan cooldown reduced from 2500 ms to 1600 ms for the same barcode. Different barcodes still scan back-to-back.
+- In-camera hint text appears while scanning: "Hold the barcode inside the red line and keep it steady".
+- The red scan line stays static (no animation).
+- Camera selection and rear-camera preference from the earlier iPhone fix are unchanged.
+
+**Check status:** JavaScript syntax passes. The scan handler, hint text, and Light button visibility were checked in the browser; a real camera scan could not be tested in this environment.
+
 ---
 
 ## 3. App Versions / Work Described During the Project

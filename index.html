@@ -278,6 +278,31 @@
       pointer-events: none;
     }
 
+    .reader-hint {
+      display: none;
+      position: absolute;
+      left: 50%;
+      bottom: 10px;
+      transform: translateX(-50%);
+      z-index: 21;
+      max-width: 90%;
+      padding: 0.3rem 0.65rem;
+      background: rgba(0, 0, 0, 0.68);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 500;
+      text-align: center;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    #reader-wrap.scanning .reader-hint { display: block; }
+
+    #reader-wrap.scan-hit {
+      border-color: var(--ok);
+      box-shadow: 0 0 0 3px rgba(23, 112, 60, 0.35);
+    }
+
     .status-box {
       padding: 0.65rem 0.8rem;
       border-radius: 0;
@@ -866,10 +891,12 @@
           </select>
           <button id="startCamBtn" class="btn" type="button">Start Camera</button>
           <button id="stopCamBtn" class="btn secondary" type="button" disabled>Stop</button>
+          <button id="torchBtn" class="btn secondary" type="button" aria-pressed="false" style="display:none;">Light</button>
         </div>
 
         <div id="reader-wrap">
           <div id="reader"></div>
+          <div class="reader-hint">Hold the barcode inside the red line and keep it steady</div>
         </div>
 
         <div id="scanStatus" class="status-box">
@@ -1685,6 +1712,10 @@
     let isScanning = false;
     let lastScanText = "";
     let lastScanTime = 0;
+    let activeVideoTrack = null;
+    let scanTorchOn = false;
+    let scanWakeLock = null;
+    let scanAudioCtx = null;
 
     // Returns the stored value only if it has the expected shape (an array when the fallback is one).
     function loadJson(key, fallback) {
@@ -1834,6 +1865,78 @@
       }
     }
 
+    function releaseWakeLock() {
+      try { scanWakeLock?.release?.(); } catch (error) { /* ignore */ }
+      scanWakeLock = null;
+    }
+
+    async function acquireWakeLock() {
+      try {
+        if ("wakeLock" in navigator && !scanWakeLock) {
+          scanWakeLock = await navigator.wakeLock.request("screen");
+        }
+      } catch (error) { /* wake lock is optional */ }
+    }
+
+    function initScanAudio() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx && !scanAudioCtx) scanAudioCtx = new Ctx();
+        scanAudioCtx?.resume?.();
+      } catch (error) { /* audio feedback is optional */ }
+    }
+
+    function playScanBeep(freq = 920, duration = 0.07) {
+      try {
+        if (!scanAudioCtx) return;
+        const osc = scanAudioCtx.createOscillator();
+        const gain = scanAudioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.value = 0.06;
+        osc.connect(gain);
+        gain.connect(scanAudioCtx.destination);
+        osc.start();
+        osc.stop(scanAudioCtx.currentTime + duration);
+      } catch (error) { /* audio feedback is optional */ }
+    }
+
+    function flashScanHit() {
+      const wrap = document.getElementById("reader-wrap");
+      wrap.classList.add("scan-hit");
+      setTimeout(() => wrap.classList.remove("scan-hit"), 300);
+    }
+
+    // Tune the active camera: continuous autofocus and an optional light button.
+    async function tuneCameraTrack() {
+      const torchBtn = document.getElementById("torchBtn");
+      activeVideoTrack = null;
+      scanTorchOn = false;
+      torchBtn.style.display = "none";
+      torchBtn.disabled = true;
+      torchBtn.setAttribute("aria-pressed", "false");
+      torchBtn.textContent = "Light";
+      try {
+        const video = document.querySelector("#reader video");
+        const stream = video && video.srcObject;
+        const track = stream && typeof stream.getVideoTracks === "function" ? stream.getVideoTracks()[0] : null;
+        if (!track) return;
+        activeVideoTrack = track;
+        const caps = typeof track.getCapabilities === "function" ? track.getCapabilities() : {};
+        if (typeof track.applyConstraints === "function") {
+          const constraints = { width: { ideal: 1920 }, height: { ideal: 1080 } };
+          if (Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous")) {
+            constraints.advanced = [{ focusMode: "continuous" }];
+          }
+          track.applyConstraints(constraints).catch(() => {});
+        }
+        if (caps.torch && typeof track.applyConstraints === "function") {
+          torchBtn.style.display = "";
+          torchBtn.disabled = false;
+        }
+      } catch (error) { /* tuning is optional */ }
+    }
+
     async function stopCamera() {
       if (html5QrCode && isScanning) {
         try {
@@ -1844,6 +1947,14 @@
       }
 
       isScanning = false;
+      activeVideoTrack = null;
+      scanTorchOn = false;
+      releaseWakeLock();
+      const torchBtn = document.getElementById("torchBtn");
+      torchBtn.style.display = "none";
+      torchBtn.disabled = true;
+      torchBtn.setAttribute("aria-pressed", "false");
+      torchBtn.textContent = "Light";
       document.getElementById("reader-wrap").classList.remove("scanning");
       document.getElementById("startCamBtn").disabled = false;
       document.getElementById("stopCamBtn").disabled = true;
@@ -1860,6 +1971,8 @@
         setStatus("Camera blocked: this page must be opened over <strong>HTTPS</strong> (GitHub Pages uses HTTPS).", "err");
         return;
       }
+
+      initScanAudio();
 
       if (!html5QrCode) {
         html5QrCode = new Html5Qrcode("reader", {
@@ -1878,7 +1991,10 @@
             Html5QrcodeSupportedFormats.PDF_417,
             Html5QrcodeSupportedFormats.AZTEC
           ],
-          verbose: false
+          verbose: false,
+          // Use the phone browser's fast native barcode detector when it exists.
+          useBarCodeDetectorIfSupported: true,
+          experimentalFeatures: { useBarCodeDetectorIfSupported: true }
         });
       }
 
@@ -1912,11 +2028,12 @@
         candidates.push({ facingMode: "environment" });
 
         const config = {
-          fps: 10,
+          fps: 15,
           qrbox: (viewfinderWidth, viewfinderHeight) => ({
-            width: Math.min(420, Math.floor(viewfinderWidth * 0.92)),
-            height: Math.min(190, Math.floor(viewfinderHeight * 0.55))
-          })
+            width: Math.min(720, Math.floor(viewfinderWidth * 0.96)),
+            height: Math.min(360, Math.floor(viewfinderHeight * 0.68))
+          }),
+          aspectRatio: 1.777778
         };
 
         let lastError = null;
@@ -1933,6 +2050,8 @@
             isScanning = true;
             document.getElementById("reader-wrap").classList.add("scanning");
             stopBtn.disabled = false;
+            await tuneCameraTrack();
+            acquireWakeLock();
 
             if (typeof candidate === "string") {
               select.value = candidate;
@@ -1969,9 +2088,12 @@
       if (!code) return;
 
       const now = Date.now();
-      if (code === lastScanText && now - lastScanTime < 2500) return;
+      if (code === lastScanText && now - lastScanTime < 1600) return;
       lastScanText = code;
       lastScanTime = now;
+      playScanBeep();
+      flashScanHit();
+      try { navigator.vibrate?.(45); } catch (error) { /* vibration is optional */ }
 
       const bin = bins.find((b) => normalizeCode(b.barcode) === normalizeCode(code) || b.id === code);
       if (bin) {
@@ -3150,6 +3272,24 @@
     document.getElementById("stopCamBtn").addEventListener("click", async () => {
       await stopCamera();
       setStatus("Camera stopped.");
+    });
+    document.getElementById("torchBtn").addEventListener("click", async () => {
+      if (!activeVideoTrack) return;
+      const btn = document.getElementById("torchBtn");
+      const next = !scanTorchOn;
+      try {
+        await activeVideoTrack.applyConstraints({ advanced: [{ torch: next }] });
+        scanTorchOn = next;
+        btn.setAttribute("aria-pressed", next ? "true" : "false");
+        btn.textContent = next ? "Light On" : "Light";
+      } catch (error) {
+        scanTorchOn = false;
+        btn.setAttribute("aria-pressed", "false");
+        btn.textContent = "Light";
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && isScanning) acquireWakeLock();
     });
 
     document.getElementById("cameraSelect").addEventListener("change", (e) => {
