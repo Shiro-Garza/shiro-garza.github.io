@@ -394,53 +394,372 @@
 
     .quick-tests button:hover { background: var(--light-bg); }
 
+    .inv-filter-bar {
+      display: none;
+      gap: 0.5rem;
+      align-items: center;
+      margin-bottom: 0.6rem;
+    }
+
+    .inv-filter-toggle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      flex: 1;
+    }
+
+    .filter-count {
+      display: inline-flex;
+      min-width: 1.25rem;
+      height: 1.25rem;
+      padding: 0 0.35rem;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: var(--orange);
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 700;
+    }
+
+    .filter-count[hidden] { display: none; }
+
+    .inv-layout {
+      display: grid;
+      grid-template-columns: 240px minmax(0, 1fr);
+      gap: 1rem;
+      align-items: start;
+    }
+
     .inv-filters {
+      display: block;
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 0 14px;
+      margin: 0;
+      position: sticky;
+      top: 12px;
+      max-height: calc(100vh - 24px);
+      overflow-y: auto;
+    }
+
+    .inv-filters[hidden] { display: none; }
+
+    .inv-filter-head {
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      margin-bottom: 0.75rem;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 12px 0 10px;
+      border-bottom: 2px solid var(--navy);
     }
 
-    .inv-filter-group {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.35rem;
+    .inv-filter-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--navy);
+      margin-right: auto;
     }
 
-    .inv-filter-group + .inv-filter-group {
-      padding-left: 0.75rem;
-      border-left: 1px solid var(--border);
+    .filter-clear-link {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--orange);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      cursor: pointer;
     }
 
-    .inv-filter {
+    .filter-clear-link:hover { text-decoration: underline; }
+
+    .inv-filter-close {
+      display: none;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      border-radius: 50%;
       background: #fff;
       color: var(--navy);
-      border: 1px solid var(--border);
-      padding: 0.4rem 0.7rem;
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .inv-filter-section {
+      border-bottom: 1px solid var(--border);
+      padding: 0.6rem 0;
+    }
+
+    .inv-filter-section:last-of-type { border-bottom: 0; }
+
+    .inv-filter-section > summary {
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       font-family: 'Orbitron', sans-serif;
       font-size: 0.68rem;
       font-weight: 700;
       letter-spacing: 0.5px;
       text-transform: uppercase;
+      color: var(--navy);
+      user-select: none;
+    }
+
+    .inv-filter-section > summary::-webkit-details-marker { display: none; }
+
+    .inv-filter-section > summary::after {
+      content: "+";
+      font-size: 0.95rem;
+      line-height: 1;
+      color: var(--muted);
+    }
+
+    .inv-filter-section[open] > summary::after { content: "–"; }
+
+    .inv-size-filter { padding-top: 0.25rem; }
+
+    .size-dim + .size-dim { margin-top: 0.55rem; }
+
+    .size-dim-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.15rem;
+    }
+
+    .size-dim-name {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .size-slider {
+      position: relative;
+      width: 100%;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .size-slider-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+    }
+
+    .size-slider-fill {
+      position: absolute;
+      top: 0;
+      height: 4px;
+      background: var(--navy);
+      border-radius: 2px;
+    }
+
+    .size-slider input[type="range"] {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 26px;
+      margin: 0;
+      background: none;
+      pointer-events: none;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .size-slider input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      background: transparent;
+    }
+
+    .size-slider input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      pointer-events: auto;
+      width: 18px;
+      height: 18px;
+      margin-top: -7px;
+      border-radius: 50%;
+      background: var(--navy);
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px var(--navy);
       cursor: pointer;
     }
 
-    .inv-filter:hover { border-color: var(--navy); }
+    .size-slider input[type="range"]::-moz-range-track {
+      height: 4px;
+      background: transparent;
+    }
 
-    .inv-filter.active {
+    .size-slider input[type="range"]::-moz-range-thumb {
+      pointer-events: auto;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
       background: var(--navy);
-      border-color: var(--navy);
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px var(--navy);
+      cursor: pointer;
+    }
+
+    .size-slider input[type="range"]:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .size-range-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      white-space: normal;
+    }
+
+    .inv-filter-group {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding-top: 0.45rem;
+    }
+
+    .inv-filter-group + .inv-filter-group {
+      padding-left: 0;
+      border-left: 0;
+    }
+
+    .inv-filter {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      background: transparent;
+      color: var(--navy);
+      border: 0;
+      border-radius: 0;
+      padding: 0.28rem 0;
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      text-align: left;
+      line-height: 1.3;
+      cursor: pointer;
+    }
+
+    .inv-filter[hidden] { display: none; }
+
+    .inv-filter::before {
+      content: "";
+      flex: 0 0 15px;
+      width: 15px;
+      height: 15px;
+      box-sizing: border-box;
+      border: 1px solid #9aa3ad;
+      border-radius: 2px;
+      background: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      line-height: 1;
       color: #fff;
     }
 
-    .inv-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.15rem; }
+    .inv-filter:hover { color: var(--orange); }
 
-    @media (max-width: 520px) {
-      .inv-filter-group + .inv-filter-group {
-        padding-left: 0;
-        border-left: 0;
-      }
+    .inv-filter.active {
+      background: transparent;
+      color: var(--navy);
+      font-weight: 700;
     }
+
+    .inv-filter.active::before {
+      content: "✓";
+      background: var(--navy);
+      border-color: var(--navy);
+    }
+
+    .filter-more-btn {
+      background: none;
+      border: 0;
+      padding: 0.35rem 0 0;
+      color: var(--navy);
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-decoration: underline;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .inv-filter-foot {
+      display: none;
+      gap: 0.5rem;
+      padding: 10px 0;
+      position: sticky;
+      bottom: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+    }
+
+    .inv-filter-foot .btn { flex: 1; justify-content: center; }
+
+    .inv-filter-backdrop { display: none; }
+
+    @media (max-width: 899px) {
+      .inv-filter-bar { display: flex; }
+      .inv-layout { display: block; }
+      .inv-filters {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: min(340px, 88vw);
+        max-height: none;
+        z-index: 1001;
+        border: 0;
+        border-left: 1px solid var(--border);
+        box-shadow: -8px 0 24px rgba(0, 0, 0, 0.22);
+        padding: 0;
+        overflow-y: auto;
+      }
+      .inv-filter-head {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #fff;
+        padding: 12px 14px 10px;
+      }
+      .inv-filter-section { margin: 0 14px; }
+      .inv-filter-close { display: inline-flex; }
+      .inv-filter-foot { display: flex; padding: 10px 14px; }
+      .inv-filter-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        background: rgba(10, 20, 40, 0.45);
+      }
+      .inv-filter-backdrop[hidden] { display: none; }
+      body.filter-drawer-open { overflow: hidden; }
+    }
+
+    .inv-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-bottom: 0.15rem; }
 
     .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
     .catalog-card {
@@ -589,21 +908,111 @@
         <div class="row">
           <input id="searchInput" class="grow" type="text" aria-label="Filter inventory" placeholder="Filter by barcode, alias, name, size, location or other fields..." />
         </div>
-        <div class="inv-filters">
-          <div class="inv-filter-group" role="group" aria-label="Uniform">
-            <button type="button" class="inv-filter" data-filter="Dress" aria-pressed="false">Dress</button>
-            <button type="button" class="inv-filter" data-filter="OCP" aria-pressed="false">OCP</button>
-            <button type="button" class="inv-filter" data-filter="PT" aria-pressed="false">PT</button>
-            <button type="button" class="inv-filter" data-filter="Other" aria-pressed="false">Other</button>
-          </div>
-          <div class="inv-filter-group" role="group" aria-label="Gender">
-            <button type="button" class="inv-filter" data-filter="Male" aria-pressed="false">Male</button>
-            <button type="button" class="inv-filter" data-filter="Female" aria-pressed="false">Female</button>
-          </div>
-          <button id="clearFiltersBtn" class="btn secondary" type="button" style="display:none; align-self:center;">Clear filters</button>
+        <div class="inv-filter-bar">
+          <button id="filterToggleBtn" class="btn secondary inv-filter-toggle" type="button" aria-expanded="false" aria-controls="inventoryFilterPanel">
+            Filters <span id="activeFilterCount" class="filter-count" hidden></span>
+          </button>
         </div>
-        <div id="inventoryStatus" class="status-box" style="display:none"></div>
-        <div class="catalog-grid" id="inventoryBody"></div>
+        <div class="inv-layout">
+          <aside id="inventoryFilterPanel" class="inv-filters" aria-label="Inventory filters">
+            <div class="inv-filter-head">
+              <span class="inv-filter-title">Filters</span>
+              <button id="clearFiltersBtn" class="filter-clear-link" type="button" style="display:none;">Clear all</button>
+              <button id="filterCloseBtn" class="inv-filter-close" type="button" aria-label="Close filters">×</button>
+            </div>
+            <details class="inv-filter-section" open>
+              <summary>Size</summary>
+              <div class="inv-filter-group inv-size-filter" role="group" aria-label="Size filters">
+                <div class="size-dim">
+                  <div class="size-dim-head"><span class="size-dim-name">Size</span><span id="sizeLabel-letter" class="size-range-label">No data</span></div>
+                  <div class="size-slider">
+                    <div class="size-slider-track"><div id="sizeFill-letter" class="size-slider-fill"></div></div>
+                    <input id="sizeMin-letter" data-dim="letter" data-bound="min" type="range" min="0" max="0" value="0" step="1" aria-label="Minimum letter size" />
+                    <input id="sizeMax-letter" data-dim="letter" data-bound="max" type="range" min="0" max="0" value="0" step="1" aria-label="Maximum letter size" />
+                  </div>
+                </div>
+                <div class="size-dim">
+                  <div class="size-dim-head"><span class="size-dim-name">Length</span><span id="sizeLabel-length" class="size-range-label">No data</span></div>
+                  <div class="size-slider">
+                    <div class="size-slider-track"><div id="sizeFill-length" class="size-slider-fill"></div></div>
+                    <input id="sizeMin-length" data-dim="length" data-bound="min" type="range" min="0" max="0" value="0" step="1" aria-label="Minimum length" />
+                    <input id="sizeMax-length" data-dim="length" data-bound="max" type="range" min="0" max="0" value="0" step="1" aria-label="Maximum length" />
+                  </div>
+                </div>
+                <div class="size-dim">
+                  <div class="size-dim-head"><span class="size-dim-name">Number size</span><span id="sizeLabel-number" class="size-range-label">No data</span></div>
+                  <div class="size-slider">
+                    <div class="size-slider-track"><div id="sizeFill-number" class="size-slider-fill"></div></div>
+                    <input id="sizeMin-number" data-dim="number" data-bound="min" type="range" min="0" max="0" value="0" step="1" aria-label="Minimum number size" />
+                    <input id="sizeMax-number" data-dim="number" data-bound="max" type="range" min="0" max="0" value="0" step="1" aria-label="Maximum number size" />
+                  </div>
+                </div>
+                <div class="size-dim">
+                  <div class="size-dim-head"><span class="size-dim-name">Width</span><span id="sizeLabel-width" class="size-range-label">No data</span></div>
+                  <div class="size-slider">
+                    <div class="size-slider-track"><div id="sizeFill-width" class="size-slider-fill"></div></div>
+                    <input id="sizeMin-width" data-dim="width" data-bound="min" type="range" min="0" max="0" value="0" step="1" aria-label="Minimum width" />
+                    <input id="sizeMax-width" data-dim="width" data-bound="max" type="range" min="0" max="0" value="0" step="1" aria-label="Maximum width" />
+                  </div>
+                </div>
+              </div>
+            </details>
+            <details class="inv-filter-section" open>
+              <summary>Uniform</summary>
+              <div class="inv-filter-group" role="group" aria-label="Uniform">
+                <button type="button" class="inv-filter" data-kind="type" data-filter="Dress" aria-pressed="false">Dress</button>
+                <button type="button" class="inv-filter" data-kind="type" data-filter="OCP" aria-pressed="false">OCP</button>
+                <button type="button" class="inv-filter" data-kind="type" data-filter="PT" aria-pressed="false">PT</button>
+                <button type="button" class="inv-filter" data-kind="type" data-filter="Other" aria-pressed="false">Other</button>
+              </div>
+            </details>
+            <details class="inv-filter-section" open>
+              <summary>Gender</summary>
+              <div class="inv-filter-group" role="group" aria-label="Gender">
+                <button type="button" class="inv-filter" data-kind="gender" data-filter="Male" aria-pressed="false">Male</button>
+                <button type="button" class="inv-filter" data-kind="gender" data-filter="Female" aria-pressed="false">Female</button>
+              </div>
+            </details>
+            <details class="inv-filter-section" open>
+              <summary>Item category</summary>
+              <div class="inv-filter-group" role="group" aria-label="Item category">
+                <button type="button" class="inv-filter" data-kind="item" data-filter="CWG" aria-pressed="false" title="Shows CWG items from Dress, OCP, and PT">CWG</button>
+                <button type="button" class="inv-filter" data-kind="item" data-filter="Service Coat" aria-pressed="false">Service Coat</button>
+                <button type="button" class="inv-filter" data-kind="item" data-filter="Blues Shirt" aria-pressed="false">Blues Shirt</button>
+                <button type="button" class="inv-filter" data-kind="item" data-filter="Blues Pants" aria-pressed="false">Blues Pants</button>
+                <button type="button" class="inv-filter" data-kind="item" data-filter="Blues Belt" aria-pressed="false">Blues Belt</button>
+                <button type="button" class="inv-filter" data-kind="item" data-filter="Blouse" aria-pressed="false">Blouse</button>
+                <button type="button" class="inv-filter" data-kind="item" data-filter="Shirt" aria-pressed="false">Shirt</button>
+                <button type="button" class="inv-filter" data-kind="item" data-filter="Pants" aria-pressed="false">Pants</button>
+                <button type="button" class="inv-filter" data-kind="item" data-filter="Belt" aria-pressed="false">Belt</button>
+                <button type="button" class="inv-filter" data-kind="item" data-filter="Shorts" aria-pressed="false">Shorts</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Jacket" aria-pressed="false" hidden>Jacket</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Accoutrements" aria-pressed="false" hidden>Accoutrements</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Socks" aria-pressed="false" hidden>Socks</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Boots" aria-pressed="false" hidden>Boots</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="PC" aria-pressed="false" title="Patrol cap / cover" hidden>PC</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Tie" aria-pressed="false" hidden>Tie</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Flight Cap" aria-pressed="false" hidden>Flight Cap</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Shoes" aria-pressed="false" hidden>Shoes</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Ranks" aria-pressed="false" hidden>Ranks</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Patches" aria-pressed="false" hidden>Patches</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Name tape" aria-pressed="false" hidden>Name Tape</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="US Flag" aria-pressed="false" hidden>US Flag</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="USAF tape" aria-pressed="false" hidden>USAF Tape</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="ROTC patch" aria-pressed="false" hidden>ROTC Patch</button>
+              </div>
+              <button id="moreItemFiltersBtn" class="filter-more-btn" type="button" aria-expanded="false">See all 24</button>
+            </details>
+            <div class="inv-filter-foot">
+              <button id="filterDoneBtn" class="btn" type="button">Done</button>
+            </div>
+          </aside>
+          <div class="inv-results">
+            <div id="inventoryStatus" class="status-box" style="display:none"></div>
+            <div class="catalog-grid" id="inventoryBody"></div>
+          </div>
+        </div>
+        <div id="filterBackdrop" class="inv-filter-backdrop" hidden></div>
       </div>
     </section>
 
@@ -710,13 +1119,51 @@
           <input id="fSize" type="text" placeholder="e.g., MEDIUM REGULAR" />
         </div>
         <div class="field">
-          <label for="fType">Category (optional)</label>
+          <label for="fType">Uniform (optional)</label>
           <select id="fType">
             <option value="">Auto from name</option>
             <option value="Dress">Dress</option>
             <option value="OCP">OCP</option>
             <option value="PT">PT</option>
             <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fItemType">Item category (optional)</label>
+          <select id="fItemType">
+            <option value="">Auto from name</option>
+            <optgroup label="Dress">
+              <option value="Service Coat">Service Coat</option>
+              <option value="Blues Shirt">Blues Shirt</option>
+              <option value="Blues Pants">Blues Pants</option>
+              <option value="Blues Belt">Blues Belt</option>
+            </optgroup>
+            <optgroup label="OCP">
+              <option value="Blouse">Blouse</option>
+              <option value="Shirt">Shirt</option>
+              <option value="Pants">Pants</option>
+              <option value="Belt">Belt</option>
+            </optgroup>
+            <optgroup label="PT">
+              <option value="Shorts">Shorts</option>
+              <option value="Jacket">Jacket</option>
+            </optgroup>
+            <optgroup label="Accoutrements and patches">
+              <option value="Accoutrements">Accoutrements</option>
+              <option value="CWG">CWG</option>
+              <option value="Socks">Socks</option>
+              <option value="Boots">Boots</option>
+              <option value="PC">PC</option>
+              <option value="Tie">Tie</option>
+              <option value="Flight Cap">Flight Cap</option>
+              <option value="Shoes">Shoes</option>
+              <option value="Ranks">Ranks</option>
+              <option value="Patches">Patches</option>
+              <option value="Name tape">Name tape</option>
+              <option value="US Flag">US Flag</option>
+              <option value="USAF tape">USAF tape</option>
+              <option value="ROTC patch">ROTC patch</option>
+            </optgroup>
           </select>
         </div>
         <div class="field">
@@ -819,12 +1266,74 @@
       }
     ];
 
-    // ---- Uniform type & gender ----
-    // type / gender are explicit overrides; "" means auto-detect (see itemTags).
+    // ---- Uniform type, gender & item category ----
+    // type / gender / itemType are explicit overrides; "" means auto-detect (see itemTags).
     const UNIFORM_TYPES = ["Dress", "OCP", "PT", "Other"];
     const GENDERS = ["Male", "Female"];
-    // Inventory filter chips: OR within a group, AND between the two groups; an empty group does not restrict.
-    let inventoryFilters = { type: new Set(), gender: new Set() };
+    // Item categories follow the uniform category chart. CWG appears under Dress, OCP, and PT.
+    const ITEM_TYPES = [
+      "Service Coat", "Blues Shirt", "Blues Pants", "Blues Belt",
+      "Blouse", "Shirt", "Pants", "Belt", "Shorts", "Jacket",
+      "Accoutrements", "CWG", "Socks", "Boots", "PC", "Tie", "Flight Cap", "Shoes",
+      "Ranks", "Patches", "Name tape", "US Flag", "USAF tape", "ROTC patch"
+    ];
+    // Size filters: one range per size part. minKey / maxKey are null when that end is open.
+    const SIZE_DIMENSIONS = [
+      { key: "letter", label: "Size", order: ["XXS", "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL"] },
+      { key: "length", label: "Length", order: ["X-Short", "Short", "Regular", "Long", "X-Long"] },
+      { key: "number", label: "Number size", numeric: true },
+      { key: "width", label: "Width", order: ["Narrow", "Regular", "Wide", "X-Wide"] }
+    ];
+    function emptySizeState() {
+      const state = {};
+      SIZE_DIMENSIONS.forEach((d) => { state[d.key] = { minKey: null, maxKey: null }; });
+      return state;
+    }
+
+    // Air Force size tables. Imported items store the table name in "Sizes Available".
+    const OCP_LENGTHS = ["Short", "Regular", "Long", "X-Long"];
+    const PT_LENGTHS = ["X-Short", "Short", "Regular", "Long", "X-Long"];
+    const SIZE_TABLES = {
+      "OCP SIZE TABLE": [
+        ...["XS", "S", "M", "L", "XL", "2XL", "3XL"].flatMap((s) => OCP_LENGTHS.map((l) => `${s} ${l}`)),
+        "4XL Regular", "4XL Long", "5XL Regular", "5XL Long"
+      ],
+      "OCP COVER SIZE TABLE": ["6 1/2", "6 5/8", "6 3/4", "6 7/8", "7", "7 1/8", "7 1/4", "7 3/8", "7 1/2", "7 5/8", "7 3/4", "7 7/8"],
+      "OCP SHIRT SIZE TABLE": ["XS Shirt", "S Shirt", "M Shirt", "L Shirt", "XL Shirt", "2XL Shirt", "3XL Shirt", "4XL Shirt", "5XL Shirt"],
+      "OCP SOCK SIZE TABLE": ["S Sock", "M Sock", "L Sock", "XL Sock"],
+      "PT SIZE TABLE": ["XS", "S", "M", "L", "XL", "2XL"].flatMap((s) => PT_LENGTHS.map((l) => `${s} ${l}`))
+    };
+    SIZE_TABLES["OCP PANTS SIZE TABLE"] = SIZE_TABLES["OCP SIZE TABLE"];
+    SIZE_TABLES["OCP TROUSERS SIZE TABLE"] = SIZE_TABLES["OCP SIZE TABLE"];
+    SIZE_TABLES["AF PT SIZE TABLE"] = SIZE_TABLES["PT SIZE TABLE"];
+
+    function sizeTableForName(name) {
+      const key = String(name || "").toUpperCase().replace(/[^A-Z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+      if (!key) return null;
+      return SIZE_TABLES[key] || SIZE_TABLES[`${key} TABLE`] || null;
+    }
+
+    function sizeTableName(item) {
+      const hit = Object.entries(item.extra || {}).find(([k, v]) => {
+        const key = csvHeaderKey(k);
+        return (key === "sizesavailable" || key === "size" || key === "sizetable") && String(v ?? "").trim();
+      });
+      return hit ? String(hit[1]).trim() : "";
+    }
+
+    // All sizes an item can come in: its own size value, or every size in its size table.
+    function sizeOptions(item) {
+      const direct = String(item.size || "").trim();
+      if (direct) return sizeTableForName(direct) || [direct];
+      const tableName = sizeTableName(item);
+      if (!tableName) return [];
+      const table = sizeTableForName(tableName);
+      if (table) return table;
+      if (/[,;]/.test(tableName)) return tableName.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
+      return [];
+    }
+    // Inventory filter chips: OR within a group, AND between the groups; an empty group does not restrict.
+    let inventoryFilters = { type: new Set(), gender: new Set(), item: new Set(), size: emptySizeState() };
 
     // Free-text uniform/category value -> type ("" when empty).
     function normalizeTypeValue(value) {
@@ -869,11 +1378,67 @@
       return "";
     }
 
+    // Item category from the uniform chart, detected from the item name.
+    function autoItemType(item) {
+      const name = String(item.name || "").toLowerCase();
+      const type = UNIFORM_TYPES.includes(item.type) ? item.type : autoType(item);
+      if (/name\s*t?ape/.test(name)) return "Name tape";
+      if (/us\s*flag/.test(name)) return "US Flag";
+      if (/rotc|afrotc/.test(name)) return "ROTC patch";
+      if (/usaf|air\s*force/.test(name) && /patch|tape|velcro/.test(name)) return "USAF tape";
+      if (/patch|velcro/.test(name)) return "Patches";
+      if (/service\s*coat/.test(name)) return "Service Coat";
+      if (/blues\s*shirt/.test(name)) return "Blues Shirt";
+      if (/blues\s*(pants|trousers)/.test(name)) return "Blues Pants";
+      if (/blues\s*belt/.test(name)) return "Blues Belt";
+      if (/flight\s*cap/.test(name)) return "Flight Cap";
+      if (/jacket/.test(name)) return type === "PT" ? "Jacket" : "CWG";
+      if (/boot/.test(name)) return "Boots";
+      if (/shoe|oxford|loafer/.test(name)) return "Shoes";
+      if (/sock/.test(name)) return "Socks";
+      if (/necktie|\btie\b/.test(name)) return "Tie";
+      if (/rank|insignia|chevron/.test(name)) return "Ranks";
+      if (/shorts/.test(name)) return "Shorts";
+      if (/blouse/.test(name)) return "Blouse";
+      if (/belt/.test(name)) return "Belt";
+      if (/cover|patrol\s*cap|\bpc\b/.test(name)) return "PC";
+      if (/pants|trousers/.test(name)) return type === "Dress" ? "Blues Pants" : "Pants";
+      if (/shirt/.test(name)) return type === "Dress" ? "Blues Shirt" : "Shirt";
+      if (/coat/.test(name)) return "Service Coat";
+      if (/\bcwg\b|cold\s*weather|fleece/.test(name)) return "CWG";
+      if (/accoutrement/.test(name)) return "Accoutrements";
+      return "";
+    }
+
+    // Categories an item matches: its own category plus parent nodes from the chart.
+    // This lets one chip (for example CWG) match items from Dress, OCP, and PT.
+    function itemCategories(type, itemType) {
+      const cats = new Set();
+      if (!itemType) return cats;
+      cats.add(itemType);
+      const dressAccoutrements = ["Socks", "Ranks", "Shoes", "Flight Cap", "CWG", "Tie"];
+      const ocpAccoutrements = ["Socks", "Boots", "PC", "CWG", "Tie", "Patches", "Name tape", "US Flag", "USAF tape", "ROTC patch", "Ranks"];
+      const patchLeaves = ["Name tape", "US Flag", "USAF tape", "ROTC patch", "Ranks"];
+      if (type === "Dress" && dressAccoutrements.includes(itemType)) cats.add("Accoutrements");
+      if (type === "OCP") {
+        if (ocpAccoutrements.includes(itemType)) cats.add("Accoutrements");
+        if (patchLeaves.includes(itemType)) cats.add("Patches");
+      }
+      if (type === "PT") {
+        if (itemType === "Jacket" || itemType === "Pants") cats.add("CWG");
+      }
+      return cats;
+    }
+
     // Computed tags for display, search and filtering: explicit value first, otherwise auto-detected.
     function itemTags(item) {
+      const type = UNIFORM_TYPES.includes(item.type) ? item.type : autoType(item);
+      const itemType = ITEM_TYPES.includes(item.itemType) ? item.itemType : autoItemType(item);
       return {
-        type: UNIFORM_TYPES.includes(item.type) ? item.type : autoType(item),
-        gender: GENDERS.includes(item.gender) ? item.gender : autoGender(item)
+        type,
+        gender: GENDERS.includes(item.gender) ? item.gender : autoGender(item),
+        itemType,
+        categories: itemCategories(type, itemType)
       };
     }
 
@@ -886,28 +1451,220 @@
         item.type = normalizeTypeValue(item.type);
       }
       if (item.gender && !GENDERS.includes(item.gender)) item.gender = normalizeGenderValue(item.gender);
+      if (item.itemType && !ITEM_TYPES.includes(item.itemType)) item.itemType = "";
     }
 
-    function matchesInventoryFilters(item) {
+    function widthFromCode(code) {
+      const map = { C: "Narrow", B: "Narrow", N: "Narrow", D: "Regular", M: "Regular", E: "Wide", W: "Wide", EE: "X-Wide", EEE: "X-Wide", XW: "X-Wide" };
+      return map[code] || "";
+    }
+
+    function displaySizeNumber(value) {
+      const n = Number(value);
+      if (!isFinite(n)) return String(value);
+      if (Number.isInteger(n)) return String(n);
+      const whole = Math.floor(n);
+      const fracMap = { 0.125: "1/8", 0.25: "1/4", 0.375: "3/8", 0.5: "1/2", 0.625: "5/8", 0.75: "3/4", 0.875: "7/8" };
+      const frac = Math.round((n - whole) * 8) / 8;
+      return fracMap[frac] ? `${whole} ${fracMap[frac]}` : String(n);
+    }
+
+    // Split one item size string into chart parts: letter size, length, number, width.
+    // Handles "M Regular", "3XL X-Long", "6 1/2" (hat), "9D" (shoe), "28XS" (waist + length),
+    // and chart names like "XS Shirt" or "S Sock".
+    function parseSizeParts(size) {
+      const raw = String(size ?? "").trim().toUpperCase().replace(/[_\-]+/g, " ").replace(/\s+/g, " ");
+      const parts = { letter: "", length: "", number: "", width: "" };
+      if (!raw) return parts;
+      const frac = raw.match(/\b(\d+)\s+(\d+)\s*\/\s*(\d+)\b/);
+      if (frac && Number(frac[3])) parts.number = String(Number(frac[1]) + Number(frac[2]) / Number(frac[3]));
+      if (/\bX\s*SHORT\b|\bXSHORT\b|\bEXTRA\s*SHORT\b/.test(raw)) parts.length = "X-Short";
+      else if (/\bSHORT\b/.test(raw)) parts.length = "Short";
+      else if (/\bX\s*LONG\b|\bXLONG\b|\bEXTRA\s*LONG\b/.test(raw)) parts.length = "X-Long";
+      else if (/\bLONG\b/.test(raw)) parts.length = "Long";
+      else if (/\bREG(?:ULAR)?\b|\bMED\b/.test(raw)) parts.length = "Regular";
+      if (/\bEXTRA\s*WIDE\b|\bX\s*WIDE\b|\bXWIDE\b/.test(raw)) parts.width = "X-Wide";
+      else if (/\bWIDE\b/.test(raw)) parts.width = "Wide";
+      else if (/\bNARROW\b/.test(raw)) parts.width = "Narrow";
+      let s = raw;
+      s = s.replace(/\b(?:XX|2X)\s*SMALL\b/g, "XXS");
+      s = s.replace(/\b(?:X|EXTRA)\s*SMALL\b/g, "XS");
+      s = s.replace(/\bSMALL\b/g, "S");
+      s = s.replace(/\bMEDIUM\b/g, "M");
+      s = s.replace(/\b(?:3X|XXX)\s*LARGE\b/g, "3XL");
+      s = s.replace(/\b(?:4X|XXXX)\s*LARGE\b/g, "4XL");
+      s = s.replace(/\b(?:5X|XXXXX)\s*LARGE\b/g, "5XL");
+      s = s.replace(/\b(?:XX|2X)\s*LARGE\b/g, "XXL");
+      s = s.replace(/\b(?:X|EXTRA)\s*LARGE\b/g, "XL");
+      s = s.replace(/\bLARGE\b/g, "L");
+      s = s.replace(/\b2XL\b/g, "XXL");
+      s = s.replace(/\bXXXL\b/g, "3XL");
+      const letterRe = /^(XXS|XS|S|M|L|XL|XXL|3XL|4XL|5XL)$/;
+      const tokens = s ? s.split(" ") : [];
+      const letter = tokens.find((t) => letterRe.test(t));
+      if (letter) parts.letter = letter;
+      const waistLengthMap = { XS: "X-Short", S: "Short", R: "Regular", L: "Long", XL: "X-Long" };
+      for (const t of tokens) {
+        if (letterRe.test(t)) continue;
+        const waistLen = t.match(/^(\d+(?:\.\d+)?)(XXS|XS|S|R|L|XL)$/);
+        if (waistLen) {
+          if (!parts.number) parts.number = waistLen[1];
+          if (!parts.length) parts.length = waistLengthMap[waistLen[2]];
+          continue;
+        }
+        const numCode = t.match(/^(\d+(?:\.\d+)?)([A-Z]{1,4})$/);
+        if (numCode) {
+          if (!parts.number) parts.number = numCode[1];
+          if (!parts.width) parts.width = widthFromCode(numCode[2]);
+          continue;
+        }
+        if (!parts.number && /^\d+(?:\.\d+)?$/.test(t)) parts.number = t;
+      }
+      return parts;
+    }
+
+    // Unique values for one size part, as [key, display] pairs in chart order or by number.
+    function sizeDimensionValues(dimKey) {
+      const dim = SIZE_DIMENSIONS.find((d) => d.key === dimKey);
+      const seen = new Map();
+      items.forEach((i) => {
+        sizeOptions(i).forEach((raw) => {
+          const val = parseSizeParts(raw)[dimKey];
+          if (!val) return;
+          const key = String(val).toUpperCase();
+          if (!seen.has(key)) seen.set(key, dim.numeric ? displaySizeNumber(key) : String(val));
+        });
+      });
+      const entries = Array.from(seen.entries());
+      if (dim.numeric) entries.sort((a, b) => Number(a[0]) - Number(b[0]));
+      else {
+        const rank = (key) => dim.order.findIndex((o) => o.toUpperCase() === key);
+        entries.sort((a, b) => rank(a[0]) - rank(b[0]));
+      }
+      return entries;
+    }
+
+    function allSizeDimensions() {
+      const out = {};
+      SIZE_DIMENSIONS.forEach((d) => { out[d.key] = sizeDimensionValues(d.key); });
+      return out;
+    }
+
+    function getSizeFilterBounds(list, dimKey) {
+      const keys = list.map(([k]) => k);
+      const f = inventoryFilters.size[dimKey];
+      let lo = f.minKey ? keys.indexOf(f.minKey) : 0;
+      let hi = f.maxKey ? keys.indexOf(f.maxKey) : keys.length - 1;
+      if (lo === -1) lo = 0;
+      if (hi === -1) hi = keys.length - 1;
+      if (hi < lo) { const t = lo; lo = hi; hi = t; }
+      return { lo, hi, keys };
+    }
+
+    function matchesInventoryFilters(item, sizeDims) {
       const tags = itemTags(item);
       if (inventoryFilters.type.size && !inventoryFilters.type.has(tags.type)) return false;
       if (inventoryFilters.gender.size && !inventoryFilters.gender.has(tags.gender)) return false;
+      if (inventoryFilters.item.size && ![...tags.categories].some((c) => inventoryFilters.item.has(c))) return false;
+      const activeDims = SIZE_DIMENSIONS.filter((d) => {
+        const f = inventoryFilters.size[d.key];
+        return f.minKey || f.maxKey;
+      });
+      if (activeDims.length) {
+        const options = sizeOptions(item);
+        if (!options.length) return false;
+        const bounds = {};
+        activeDims.forEach((d) => { bounds[d.key] = getSizeFilterBounds(sizeDims[d.key], d.key); });
+        const ok = options.some((raw) => {
+          const parts = parseSizeParts(raw);
+          return activeDims.every((d) => {
+            const val = parts[d.key];
+            if (!val) return false;
+            const { lo, hi, keys } = bounds[d.key];
+            const idx = keys.indexOf(String(val).toUpperCase());
+            return idx !== -1 && idx >= lo && idx <= hi;
+          });
+        });
+        if (!ok) return false;
+      }
       return true;
     }
 
-    function syncInventoryFilterUi() {
+    function syncInventoryFilterUi(sizeDims = allSizeDimensions()) {
       document.querySelectorAll(".inv-filter[data-filter]").forEach((btn) => {
         const f = btn.dataset.filter;
-        const on = inventoryFilters.type.has(f) || inventoryFilters.gender.has(f);
+        const kind = btn.dataset.kind || "type";
+        const on = inventoryFilters[kind] ? inventoryFilters[kind].has(f) : false;
         btn.classList.toggle("active", on);
         btn.setAttribute("aria-pressed", on ? "true" : "false");
       });
-      const anyActive = inventoryFilters.type.size + inventoryFilters.gender.size > 0;
+      let activeSizeCount = 0;
+      SIZE_DIMENSIONS.forEach((dim) => {
+        const list = sizeDims[dim.key];
+        const keys = list.map(([k]) => k);
+        const n = keys.length;
+        const f = inventoryFilters.size[dim.key];
+        // Drop size bounds that no longer exist after an edit or import.
+        if (f.minKey && !keys.includes(f.minKey)) f.minKey = null;
+        if (f.maxKey && !keys.includes(f.maxKey)) f.maxKey = null;
+        const { lo, hi } = getSizeFilterBounds(list, dim.key);
+        const minRange = document.getElementById(`sizeMin-${dim.key}`);
+        const maxRange = document.getElementById(`sizeMax-${dim.key}`);
+        const fill = document.getElementById(`sizeFill-${dim.key}`);
+        const label = document.getElementById(`sizeLabel-${dim.key}`);
+        const sizeActive = !!(f.minKey || f.maxKey);
+        if (sizeActive) activeSizeCount++;
+        if (!n) {
+          minRange.disabled = maxRange.disabled = true;
+          minRange.min = maxRange.min = minRange.max = maxRange.max = "0";
+          minRange.value = maxRange.value = "0";
+          fill.style.left = "0%";
+          fill.style.width = "0%";
+          label.textContent = "No data";
+        } else {
+          minRange.disabled = maxRange.disabled = n < 2;
+          minRange.min = maxRange.min = "0";
+          minRange.max = maxRange.max = String(n - 1);
+          minRange.value = String(lo);
+          maxRange.value = String(hi);
+          minRange.style.zIndex = lo >= hi ? "4" : "3";
+          maxRange.style.zIndex = "2";
+          const denom = Math.max(1, n - 1);
+          fill.style.left = `${(lo / denom) * 100}%`;
+          fill.style.width = `${((hi - lo) / denom) * 100}%`;
+          label.textContent = sizeActive
+            ? (lo === hi ? list[lo][1] : `${list[lo][1]} – ${list[hi][1]}`)
+            : (n < 2 ? list[0][1] : "All");
+        }
+      });
+      const count = inventoryFilters.type.size + inventoryFilters.gender.size + inventoryFilters.item.size + activeSizeCount;
+      const anyActive = count > 0;
+      const badge = document.getElementById("activeFilterCount");
+      badge.textContent = String(count);
+      badge.hidden = !anyActive;
       document.getElementById("clearFiltersBtn").style.display = anyActive ? "" : "none";
     }
 
-    function toggleInventoryFilter(value) {
-      const group = UNIFORM_TYPES.includes(value) ? "type" : GENDERS.includes(value) ? "gender" : "";
+    function applySizeRange(dimKey, which) {
+      const list = sizeDimensionValues(dimKey);
+      const keys = list.map(([k]) => k);
+      if (!keys.length) return;
+      const minRange = document.getElementById(`sizeMin-${dimKey}`);
+      const maxRange = document.getElementById(`sizeMax-${dimKey}`);
+      let lo = Number(minRange.value);
+      let hi = Number(maxRange.value);
+      if (lo > hi) {
+        if (which === "min") lo = hi; else hi = lo;
+      }
+      inventoryFilters.size[dimKey].minKey = lo > 0 ? keys[lo] : null;
+      inventoryFilters.size[dimKey].maxKey = hi < keys.length - 1 ? keys[hi] : null;
+      renderInventory();
+    }
+
+    function toggleInventoryFilter(value, kind) {
+      const group = (kind === "item" || kind === "gender" || kind === "type")
+        ? kind
+        : UNIFORM_TYPES.includes(value) ? "type" : GENDERS.includes(value) ? "gender" : ITEM_TYPES.includes(value) ? "item" : "";
       if (!group) return;
       const set = inventoryFilters[group];
       if (set.has(value)) set.delete(value); else set.add(value);
@@ -1297,6 +2054,8 @@
         item.name,
         tags.type,
         tags.gender,
+        tags.itemType,
+        ...Array.from(tags.categories),
         item.size || "",
         displayName(item),
         item.location || "",
@@ -1341,14 +2100,15 @@
     function renderInventory() {
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const host = document.getElementById("inventoryBody");
+      const sizeDims = allSizeDimensions();
       const filtered = items
-        .filter((i) => (!q || itemSearchText(i).includes(q)) && matchesInventoryFilters(i))
+        .filter((i) => (!q || itemSearchText(i).includes(q)) && matchesInventoryFilters(i, sizeDims))
         .sort((a, b) =>
           String(a.name || "").localeCompare(String(b.name || ""), undefined, { numeric: true, sensitivity: "base" }) ||
           compareSizes(a.size, b.size) ||
           displayName(a).localeCompare(displayName(b), undefined, { numeric: true, sensitivity: "base" }));
       document.getElementById("itemCount").textContent = String(filtered.length);
-      syncInventoryFilterUi();
+      syncInventoryFilterUi(sizeDims);
       host.innerHTML = filtered.length ? filtered.map((item) => {
         const inStock = Number(item.qty) > 0;
         const tags = itemTags(item);
@@ -1370,6 +2130,7 @@
           <div class="inv-tags">
             <span class="pill">${inStock ? "IN STOCK" : "OUT OF STOCK"}</span>
             <span class="pill">${escapeHtml(tags.type)}</span>
+            ${tags.itemType ? `<span class="pill">${escapeHtml(tags.itemType)}</span>` : ""}
             ${tags.gender ? `<span class="pill">${escapeHtml(tags.gender)}</span>` : ""}
           </div>
           <h3>${escapeHtml(displayName(item))}</h3>
@@ -1431,6 +2192,7 @@
       document.getElementById("fLocation").value = item ? (item.location || "") : "";
       document.getElementById("fQty").value = item ? item.qty : 1;
       document.getElementById("fType").value = item && UNIFORM_TYPES.includes(item.type) ? item.type : "";
+      document.getElementById("fItemType").value = item && ITEM_TYPES.includes(item.itemType) ? item.itemType : "";
       document.getElementById("fGender").value = item && GENDERS.includes(item.gender) ? item.gender : "";
       modal.classList.add("open");
       document.getElementById("fBarcode").focus();
@@ -2410,11 +3172,43 @@
 
     document.getElementById("searchInput").addEventListener("input", renderInventory);
     document.querySelectorAll(".inv-filter[data-filter]").forEach((btn) => {
-      btn.addEventListener("click", () => toggleInventoryFilter(btn.dataset.filter));
+      btn.addEventListener("click", () => toggleInventoryFilter(btn.dataset.filter, btn.dataset.kind));
     });
     document.getElementById("clearFiltersBtn").addEventListener("click", () => {
-      inventoryFilters = { type: new Set(), gender: new Set() };
+      inventoryFilters = { type: new Set(), gender: new Set(), item: new Set(), size: emptySizeState() };
+      document.querySelectorAll(".inv-filter-section").forEach((section) => { section.open = true; });
       renderInventory();
+    });
+    // Desktop uses a sidebar; phones and tablets use a slide-over filter drawer.
+    const filterToggleBtn = document.getElementById("filterToggleBtn");
+    const filterPanel = document.getElementById("inventoryFilterPanel");
+    const filterBackdrop = document.getElementById("filterBackdrop");
+    const filterLayout = window.matchMedia("(max-width: 899px)");
+    function setFilterPanelOpen(open) {
+      filterPanel.hidden = !open;
+      filterToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      const drawer = open && filterLayout.matches;
+      filterBackdrop.hidden = !drawer;
+      document.body.classList.toggle("filter-drawer-open", drawer);
+    }
+    setFilterPanelOpen(!filterLayout.matches);
+    filterLayout.addEventListener("change", (e) => setFilterPanelOpen(!e.matches));
+    filterToggleBtn.addEventListener("click", () => setFilterPanelOpen(true));
+    document.getElementById("filterCloseBtn").addEventListener("click", () => setFilterPanelOpen(false));
+    document.getElementById("filterDoneBtn").addEventListener("click", () => setFilterPanelOpen(false));
+    filterBackdrop.addEventListener("click", () => setFilterPanelOpen(false));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && filterLayout.matches && !filterPanel.hidden) setFilterPanelOpen(false);
+    });
+    document.getElementById("moreItemFiltersBtn").addEventListener("click", () => {
+      const btn = document.getElementById("moreItemFiltersBtn");
+      const collapsed = btn.getAttribute("aria-expanded") === "false";
+      document.querySelectorAll(".inv-filter.filter-extra").forEach((el) => { el.hidden = !collapsed; });
+      btn.setAttribute("aria-expanded", collapsed ? "true" : "false");
+      btn.textContent = collapsed ? "Show less" : "See all 24";
+    });
+    document.querySelectorAll(".size-slider input[type=\"range\"]").forEach((el) => {
+      el.addEventListener("input", () => applySizeRange(el.dataset.dim, el.dataset.bound));
     });
     document.getElementById("addItemBtn").addEventListener("click", () => openModal());
     document.getElementById("cancelModalBtn").addEventListener("click", closeModal);
@@ -2480,11 +3274,13 @@
       const location = document.getElementById("fLocation").value.trim();
       const qty = Math.max(0, parseInt(document.getElementById("fQty").value, 10) || 0);
       const type = normalizeTypeValue(document.getElementById("fType").value);
+      const itemTypeValue = document.getElementById("fItemType").value;
+      const itemType = ITEM_TYPES.includes(itemTypeValue) ? itemTypeValue : "";
       const gender = normalizeGenderValue(document.getElementById("fGender").value);
 
       if (editingOriginalBarcode) {
         const idx = items.findIndex((i) => i.barcode === editingOriginalBarcode);
-        if (idx !== -1) items[idx] = { ...items[idx], barcode, aliases, name, size, location, qty, type, gender };
+        if (idx !== -1) items[idx] = { ...items[idx], barcode, aliases, name, size, location, qty, type, gender, itemType };
         if (editingOriginalBarcode !== barcode) rekeyItemBarcode(editingOriginalBarcode, barcode);
       } else {
         const existing = findItemByCode(barcode);
@@ -2496,8 +3292,9 @@
           existing.qty = qty;
           existing.type = type;
           existing.gender = gender;
+          existing.itemType = itemType;
         } else {
-          items.push({ barcode, aliases, name, type, gender, size, location, qty, extra: {} });
+          items.push({ barcode, aliases, name, type, gender, itemType, size, location, qty, extra: {} });
         }
       }
 

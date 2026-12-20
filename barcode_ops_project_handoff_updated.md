@@ -217,6 +217,65 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
 
 **Data protection note:** The user requested deletion from active data and a maximum one-year archive. Any real deployment should confirm applicable unit/organizational records-retention rules before using this workflow for official personnel or property records. The app should not claim secure deletion from backups or other devices unless those systems are also controlled.
 
+### K. Inventory filter system
+
+**User request:** Create the inventory filter system for the Inventory tab, based on a category chart image, with the clarification that selecting a filter such as `CWG` should show `Dress`, `OCP`, and `PT` items.
+
+**Category chart (reference taxonomy):**
+
+- **Dress** -> Male / Female -> Service Coat, Blues Shirt, Blues Pants, Blues Belt, Accoutrements -> Socks, Ranks (Service / Blues), Shoes, Flight Cap, CWG, Tie.
+- **OCP** -> Blouse, Shirt, Pants, Belt, Accoutrements -> Socks, Boots, PC, CWG, Tie, Patches -> Ranks, US Flag, Name tape, USAF tape, ROTC patch.
+- **PT** -> Shirt, Shorts, CWG -> Jacket, Pants.
+- `CWG` appears under Dress, OCP, and PT. This is why selecting `CWG` matches CWG items from all three uniform types.
+
+**Implemented in `index.html` (December 20, 2026):**
+
+- Three filter groups shown as labelled chip rows:
+  - **Uniform:** `Dress`, `OCP`, `PT`, `Other`.
+  - **Gender:** `Male`, `Female`.
+  - **Item:** `CWG`, `Service Coat`, `Blues Shirt`, `Blues Pants`, `Blues Belt`, `Blouse`, `Shirt`, `Pants`, `Belt`, `Shorts`, `Jacket`, `Accoutrements`, `Socks`, `Boots`, `PC`, `Tie`, `Flight Cap`, `Shoes`, `Ranks`, `Patches`, `Name Tape`, `US Flag`, `USAF Tape`, `ROTC Patch`.
+- `CWG` is now an item-category filter, not a preset of uniform types. Selecting `CWG` alone shows CWG items from Dress, OCP, and PT. Combining `CWG` with `Dress`, `OCP`, or `PT` narrows it to that uniform.
+- Each item gets an `itemType` from the chart. It is set explicitly in the Add/Edit Item modal (`Item category`) or detected from the item name by `autoItemType`.
+- Parent categories are matched too (`itemCategories`): for example `Accoutrements` matches socks, ties, boots, and other accoutrement items; `Patches` matches name tapes, US flags, USAF tapes, and ROTC patches; `CWG` matches PT `Jacket` and PT `Pants`.
+- Existing imported data is classified automatically. Examples: `OCP Blouse Male` -> OCP / Blouse; `OCP Trousers Male` -> OCP / Pants; `OCP Combat Boots` -> OCP / Boots; `OCP Cover` -> OCP / PC; `OCP Socks` -> OCP / Socks; Velcro name tapes and patches -> OCP / Patches leaves; `Flight cap` -> Dress / Flight Cap; `100 Club Shirt` -> PT / Shirt; `NECKTIE` -> Dress / Tie; `Shoes, Men's` -> Dress / Shoes.
+- Unknown/unmatched categories (for example USSF patches not on the chart, or generic items) are mapped to the closest chart category (`Patches`) or left blank.
+- Filter rules: OR within each group, AND between groups. An empty group does not restrict results.
+- The text search box combines with active filters and also searches the item category name. The visible item count updates to the filtered result count.
+- Product cards show Uniform, Item category, and Gender pills.
+- `Clear all` appears when any filter is active and resets all filter groups plus the size range.
+- `CWG` has the tooltip "Shows CWG items from Dress, OCP, and PT".
+
+**Amazon-style filter layout, size slider, and mobile controls (December 20, 2026):**
+
+- **Desktop (900 px and wider):** filters sit in a 240 px left sidebar beside a two-column card grid. Filter options look like Amazon checkboxes: a square box, label text, and a check mark when active.
+- Filter groups are collapsible `<details>` sections with `+` / `–` headers: **Size range**, **Uniform**, **Gender**, **Item category**. Users can collapse any section to shorten the sidebar.
+- **Item category** shows the first 10 options and a `See all 24` link. Clicking it expands all 24 options and changes the link to `Show less`.
+- **Mobile and tablet (899 px and narrower):** the sidebar becomes a fixed slide-over drawer from the right, width `min(340px, 88vw)`, with a dark backdrop. The product grid stays full width.
+- A `Filters` button with an active-filter count badge appears above the grid on mobile. Tapping it opens the drawer.
+- The drawer has a close `×` button, a sticky `Done` button, and `Clear all`. Tapping the backdrop, tapping Done, or pressing Escape closes it. The page behind the drawer does not scroll while it is open.
+- The filter layout switches automatically when the screen crosses 900 px.
+- **Size sliders:** the sidebar/drawer has a **Size** section with four separate range sliders, each with two handles (minimum and maximum):
+  - **Size:** letter sizes in order `XXS`, `XS`, `S`, `M`, `L`, `XL`, `XXL`, `3XL`, `4XL`, `5XL`.
+  - **Length:** `X-Short`, `Short`, `Regular`, `Long`, `X-Long`.
+  - **Number size:** numeric sizes sorted by value (for example `6.5`, `9`, `10`, `36`, `40`).
+  - **Width:** `Narrow`, `Wide`.
+- **Air Force size tables:** imported items use the `Sizes Available` column for a table name such as `OCP SIZE TABLE`, not a single size value. `sizeOptions(item)` resolves that table to every size in the table.
+  - `OCP SIZE TABLE`: `XS`, `S`, `M`, `L`, `XL`, `2XL`, `3XL` with `Short`, `Regular`, `Long`, `X-Long`; `4XL` and `5XL` with `Regular`, `Long`.
+  - `OCP COVER SIZE TABLE`: hat sizes `6 1/2`, `6 5/8`, `6 3/4`, `6 7/8`, `7`, `7 1/8`, `7 1/4`, `7 3/8`, `7 1/2`, `7 5/8`, `7 3/4`, `7 7/8`.
+  - `OCP SHIRT SIZE TABLE`: `XS Shirt` through `5XL Shirt`.
+  - `OCP SOCK SIZE TABLE`: `S Sock`, `M Sock`, `L Sock`, `XL Sock`.
+  - `PT SIZE TABLE` (alias `AF PT SIZE TABLE`): `XS` to `2XL` with `X-Short`, `Short`, `Regular`, `Long`, `X-Long`.
+  - Aliases: `OCP PANTS SIZE TABLE` and `OCP TROUSERS SIZE TABLE` use the OCP size table.
+- An item matches a slider range when at least one of its size options fits every active slider.
+- `parseSizeParts` splits one free-text item size into these four parts. Examples: `M Regular` -> Size `M` + Length `Regular`; `3XL X-Long` -> Size `3XL` + Length `X-Long`; `6 1/2` -> Number size `6.5` shown as `6 1/2`; `9D` -> Number size `9` + Width `Regular`; `6.5EEE` -> Number size `6.5` + Width `X-Wide`; `28XS` -> Number size `28` + Length `X-Short`; `32S` -> Number size `32` + Length `Short`; `MEDIUM REGULAR` -> Size `M` + Length `Regular`; `XS Shirt` -> Size `XS`; `S Sock` -> Size `S`. `XSHORT`, `X-LONG`, `EXTRA SHORT`, and `EXTRA LONG` are also recognized.
+- Width codes: `C`/`B`/`N` -> `Narrow`; `D`/`M` -> `Regular`; `E`/`W` -> `Wide`; `EE`/`EEE`/`XW` -> `X-Wide`. Explicit words `Narrow`, `Wide`, and `Extra Wide` also work.
+- Each slider uses the unique values for its part in the current inventory. Moving a handle filters items to that range. Using more than one slider combines with AND. Items missing a part are hidden while that part's slider is active. The current Item Master has no shoe-size values, so the Width slider shows `No data` until items have shoe sizes or widths.
+- Each slider label shows `All`, `No data`, a single value, or the selected range such as `XS – XL` or `Regular – Long`. A slider is disabled when its part has fewer than two values.
+- Each active size slider counts as one active filter for the badge and Clear all.
+- Changing inventory (edit or import) re-clamps or clears size bounds that no longer exist.
+
+**Note:** `Other` remains available for items that do not fit the three uniform types. The chart has no leaf for USSF patches; those are counted under `Patches`.
+
 ---
 
 ## 3. App Versions / Work Described During the Project
@@ -458,6 +517,7 @@ At minimum, test these scenarios before relying on the app:
 1. Inspect the actual latest HTML file and verify what is implemented versus only described.
 2. Consolidate the camera-fixed, scanner, inventory, cadet, bin, archive, and history features into one tested `index.html`.
 3. Confirm the static red scan line and the product-card Inventory layout.
+3a. Check the Inventory item-category detection (`autoItemType`) against new inventory imports, especially CWG items, Patches leaves, and items without a clear name.
 4. Validate the item-barcode / bin-barcode distinction end to end.
 5. Verify commissioning and archive accounting, especially no double-decrement and no return-to-stock.
 6. Add or confirm a clear archive access method that stays separate from active screens.
@@ -474,6 +534,8 @@ At minimum, test these scenarios before relying on the app:
 - iPhone scanner must use the rear camera reliably.
 - The scanner red line should be static.
 - Inventory should use a clean, Amazon-like product-card layout.
+- Inventory filters must follow the category chart: Dress, OCP, and PT, with item categories and gender.
+- A `CWG` filter must show CWG items from Dress, OCP, and PT.
 - Keep the History tab.
 - Use one barcode for an item and a separate unique barcode for each bin.
 - Scanning a bin barcode opens that bin and its contents.
