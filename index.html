@@ -153,7 +153,7 @@
 
     .mode-group {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
       gap: 0.5rem;
       margin-bottom: 0.9rem;
     }
@@ -172,6 +172,58 @@
     .mode-btn.active[data-mode="IN"] { background: var(--ok); color: #fff; border-color: var(--ok); }
     .mode-btn.active[data-mode="OUT"] { background: var(--err); color: #fff; border-color: var(--err); }
     .mode-btn.active[data-mode="LOOKUP"] { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .mode-btn.active[data-mode="SHIPMENT"] { background: var(--orange); color: var(--dark-navy); border-color: var(--orange); }
+
+    /* Role portal and login */
+    .login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: linear-gradient(135deg, var(--dark-navy), var(--navy));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .login-screen[hidden] { display: none; }
+    .login-card {
+      background: #fff;
+      border-top: 4px solid var(--orange);
+      width: 100%;
+      max-width: 390px;
+      padding: 1.25rem;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    }
+    .login-card h2 {
+      font-family: 'Orbitron', sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.3rem;
+      color: var(--dark-navy);
+    }
+    .user-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .user-chip {
+      color: #fff;
+      font-size: 0.72rem;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 0.35rem 0.6rem;
+      line-height: 1.25;
+    }
+    .user-chip strong { color: #fff; }
+    .user-chip span { color: var(--brand-sub); }
+    .user-bar .btn { padding: 0.38rem 0.6rem; font-size: 0.62rem; }
+    .portal-form {
+      border: 1px solid var(--border);
+      padding: 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+    .portal-form h3 { margin-bottom: 0.5rem; font-size: 0.85rem; }
 
     .row {
       display: flex;
@@ -856,6 +908,31 @@
   </style>
 </head>
 <body>
+  <!-- LOGIN PORTAL -->
+  <div id="loginScreen" class="login-screen">
+    <form id="loginForm" class="login-card" autocomplete="on">
+      <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.7rem;">
+        <div class="brand-badge">BO</div>
+        <div>
+          <h2 style="font-size:1rem;margin:0;">Barcode Ops Portal</h2>
+          <p class="small-note" style="margin:0;">Det 842 · Logistics &amp; Assets</p>
+        </div>
+      </div>
+      <p class="small-note">Sign in with your portal account.</p>
+      <div class="field">
+        <label for="loginUsername">Username</label>
+        <input id="loginUsername" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required />
+      </div>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required />
+      </div>
+      <div id="loginError" class="status-box err" style="display:none" role="alert"></div>
+      <button class="btn" type="submit" style="width:100%;">Sign In</button>
+      <p class="small-note" style="margin-top:.8rem;margin-bottom:0;">Default accounts: <strong>admin / admin123</strong> (Admin), <strong>lrs / lrs123</strong> (LRS), <strong>cadet / cadet123</strong> (Cadet). Change passwords in the Admin tab.</p>
+    </form>
+  </div>
+
   <header>
     <div class="brand">
       <div class="brand-badge">BO</div>
@@ -871,7 +948,12 @@
       <button class="tab-btn" data-tab="bins">Bins</button>
       <button class="tab-btn" data-tab="history">History</button>
       <button class="tab-btn" data-tab="generator">Generator</button>
+      <button class="tab-btn" data-tab="portal" id="portalTabBtn">Admin</button>
     </nav>
+    <div class="user-bar">
+      <span id="userChip" class="user-chip"></span>
+      <button id="logoutBtn" class="btn secondary" type="button">Sign Out</button>
+    </div>
   </header>
 
   <main>
@@ -883,6 +965,10 @@
           <button class="mode-btn active" data-mode="LOOKUP">LOOKUP</button>
           <button class="mode-btn" data-mode="IN">+ IN</button>
           <button class="mode-btn" data-mode="OUT">- OUT</button>
+          <button class="mode-btn" data-mode="SHIPMENT">SHIPMENT</button>
+        </div>
+        <div id="shipmentRefRow" class="row" style="display:none;">
+          <input id="shipmentRef" class="grow" type="text" aria-label="Shipment reference" placeholder="Shipment / PO / packing slip reference (optional)" />
         </div>
 
         <div class="row">
@@ -1094,9 +1180,40 @@
                 <th>Code</th>
                 <th>Item</th>
                 <th>Delta</th>
+                <th>By</th>
+                <th>Notes</th>
               </tr>
             </thead>
             <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADMIN PORTAL TAB -->
+    <section id="tab-portal" class="tab-panel">
+      <div class="card">
+        <h2><span>Admin Portal</span><span class="section-actions"><span id="portalUserCount" class="pill"></span></span></h2>
+        <p class="small-note">Manage portal logins and roles. Admin can do all actions, including delete, clear log, commission cadets, and manage users. LRS can scan, receive shipments, add or edit items, check gear in and out, and manage cadets and bins. Cadet gets read-only lookup.</p>
+        <form id="userForm" class="portal-form">
+          <h3>Add Portal User</h3>
+          <div class="row">
+            <input id="userFullName" class="grow" type="text" aria-label="Full name" placeholder="Full name (shown in the log)" required />
+            <input id="userUsername" type="text" aria-label="Username" placeholder="Username" autocapitalize="none" spellcheck="false" required />
+            <select id="userRole" aria-label="Role">
+              <option value="LRS">LRS</option>
+              <option value="Admin">Admin</option>
+              <option value="Cadet">Cadet</option>
+            </select>
+            <input id="userPassword" type="password" aria-label="Password" placeholder="Password (min 4 characters)" autocomplete="new-password" required />
+            <button class="btn" type="submit">Add User</button>
+          </div>
+        </form>
+        <div id="portalStatus" class="status-box" style="display:none"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Actions</th></tr></thead>
+            <tbody id="usersBody"></tbody>
           </table>
         </div>
       </div>
@@ -1260,6 +1377,41 @@
     const STORAGE_BINS = "barcodeOps_bins_v1";
     const STORAGE_ARCHIVE = "barcodeOps_archive_v1";
     const STORAGE_ISSUED = "barcodeOps_issued_v1";
+    const STORAGE_USERS = "barcodeOps_users_v1";
+    const STORAGE_SESSION = "barcodeOps_session_v1";
+
+    // Permissions are checked in the UI and again in every action function.
+    const ROLE_DEFS = {
+      Admin: {
+        label: "Admin",
+        permissions: ["lookup", "receive", "stockOut", "manageItems", "import", "export", "issue", "return", "manageCadets", "commission", "deleteItems", "clearLog", "manageBins", "generate", "manageUsers", "viewLogs"]
+      },
+      LRS: {
+        label: "LRS",
+        permissions: ["lookup", "receive", "stockOut", "manageItems", "import", "export", "issue", "return", "manageCadets", "manageBins", "generate", "viewLogs"]
+      },
+      Cadet: {
+        label: "Cadet",
+        permissions: ["lookup", "viewLogs"]
+      }
+    };
+    let users = [];
+    let currentUser = null;
+
+    function can(permission) {
+      return !!currentUser && !!ROLE_DEFS[currentUser.role]?.permissions.includes(permission);
+    }
+
+    async function hashPassword(password) {
+      const data = new TextEncoder().encode("barcodeops:" + password);
+      if (window.crypto?.subtle) {
+        const buf = await crypto.subtle.digest("SHA-256", data);
+        return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+      }
+      let h = 5381;
+      for (const b of data) h = ((h << 5) + h) ^ b;
+      return String(h >>> 0);
+    }
 
     // School year boundary (month is 1-based). AS levels advance on this date each year.
     // Edit these two values if the academic calendar changes.
@@ -2086,6 +2238,11 @@
     function handleScan(rawCode) {
       const code = String(rawCode || "").trim();
       if (!code) return;
+      const modePermission = scanMode === "OUT" ? "stockOut" : (scanMode === "IN" || scanMode === "SHIPMENT") ? "receive" : "lookup";
+      if (!can(modePermission)) {
+        setStatus("Your role cannot use this scan mode. Use LOOKUP mode.", "err");
+        return;
+      }
 
       const now = Date.now();
       if (code === lastScanText && now - lastScanTime < 1600) return;
@@ -2104,6 +2261,10 @@
 
       const item = findItemByCode(code);
       if (!item) {
+        if (!can("manageItems")) {
+          setStatus(`Unknown barcode: <strong>${escapeHtml(code)}</strong>. Your role cannot add items. Contact LRS or Admin.`, "err");
+          return;
+        }
         setStatus(`Unknown barcode: <strong>${escapeHtml(code)}</strong>. Add its details below.`, "err");
         if (html5QrCode && isScanning) {
           try { html5QrCode.pause(true); } catch (error) { console.warn("Scanner pause warning:", error); }
@@ -2112,7 +2273,12 @@
         return;
       }
 
-      if (scanMode === "IN") {
+      if (scanMode === "SHIPMENT") {
+        const ref = (document.getElementById("shipmentRef")?.value || "").trim();
+        item.qty += 1;
+        addLog("SHIPMENT IN", code, displayName(item), "+1", ref ? `Ref: ${ref}` : "");
+        setStatus(`<strong>+1 SHIPMENT IN:</strong> ${escapeHtml(displayName(item))} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong>${ref ? ` · Ref: ${escapeHtml(ref)}` : ""}`, "ok");
+      } else if (scanMode === "IN") {
         item.qty += 1;
         addLog("IN", code, displayName(item), "+1");
         setStatus(`<strong>+1 IN:</strong> ${escapeHtml(displayName(item))} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong>`, "ok");
@@ -2133,12 +2299,13 @@
         );
       }
 
-      if (scanMode === "IN" || scanMode === "OUT") {
+      if (scanMode === "IN" || scanMode === "OUT" || scanMode === "SHIPMENT") {
         const assignedBin = bins.find((b) => b.name === item.location || normalizeCode(b.barcode) === normalizeCode(item.location));
         if (assignedBin) {
           assignedBin.contents = assignedBin.contents || {};
           const current = assignedBin.contents[item.barcode] || 0;
-          assignedBin.contents[item.barcode] = scanMode === "IN" ? current + 1 : Math.max(0, current - 1);
+          const inbound = scanMode === "IN" || scanMode === "SHIPMENT";
+          assignedBin.contents[item.barcode] = inbound ? current + 1 : Math.max(0, current - 1);
         }
       }
       saveData();
@@ -2147,13 +2314,16 @@
       renderBins();
     }
 
-    function addLog(action, code, name, delta) {
+    function addLog(action, code, name, delta, notes = "") {
       logs.unshift({
         time: new Date().toLocaleString(),
         action,
         code,
         name,
-        delta
+        delta,
+        operator: currentUser ? currentUser.name : "System",
+        role: currentUser ? currentUser.role : "",
+        notes
       });
     }
 
@@ -2262,10 +2432,10 @@
             <summary>Details</summary>
             <div class="meta">Barcode: ${escapeHtml(item.barcode)}<br>Aliases: ${escapeHtml((item.aliases || []).join(", ") || "—")}<br>Location: ${escapeHtml(item.location || "Unassigned")}${extraLines}</div>
           </details>
-          <div class="section-actions">
-            <button class="btn secondary" type="button" data-action="edit-item" data-barcode="${escapeHtml(item.barcode)}">Edit</button>
-            <button class="btn danger" type="button" data-action="delete-item" data-barcode="${escapeHtml(item.barcode)}">Delete</button>
-          </div>
+          ${can("manageItems") || can("deleteItems") ? `<div class="section-actions">
+            ${can("manageItems") ? `<button class="btn secondary" type="button" data-action="edit-item" data-barcode="${escapeHtml(item.barcode)}">Edit</button>` : ""}
+            ${can("deleteItems") ? `<button class="btn danger" type="button" data-action="delete-item" data-barcode="${escapeHtml(item.barcode)}">Delete</button>` : ""}
+          </div>` : ""}
         </div>`;
       }).join("") : '<div class="empty-state">No inventory items match your search or filters.</div>';
     }
@@ -2281,6 +2451,8 @@
             <td>${escapeHtml(l.code)}</td>
             <td>${escapeHtml(l.name)}</td>
             <td><strong>${escapeHtml(l.delta)}</strong></td>
+            <td>${escapeHtml(l.operator || "—")}${l.role ? `<br><span class="small-note">${escapeHtml(l.role)}</span>` : ""}</td>
+            <td>${escapeHtml(l.notes || "")}</td>
           </tr>
         `
         )
@@ -2331,6 +2503,7 @@
     }
 
     window.editItem = function (barcode) {
+      if (!can("manageItems")) { alert("Your role cannot edit items."); return; }
       const item = items.find((i) => i.barcode === barcode);
       if (item) openModal(item);
     };
@@ -2347,10 +2520,14 @@
     }
 
     window.deleteItem = function (barcode) {
+      if (!can("deleteItems")) { alert("Only an Admin can delete items."); return; }
       if (!confirm(`Delete ${barcode}?`)) return;
+      const removed = items.find((i) => i.barcode === barcode);
       items = items.filter((i) => i.barcode !== barcode);
+      addLog("DELETE ITEM", barcode, removed ? displayName(removed) : barcode, "Deleted");
       saveData();
       renderInventory();
+      renderHistory();
     };
 
     // ---- Cadets, bins and assignments ----
@@ -2382,7 +2559,7 @@
         const level = currentAsLevel(c, now);
         const gear = issued.filter((x) => x.cadetId === c.id);
         const gearList = gear.length
-          ? gear.map((x) => `<br>${escapeHtml(x.itemName)} × ${escapeHtml(x.qty)}`).join("")
+          ? gear.map((x) => `<br>${escapeHtml(x.itemName)} × ${escapeHtml(x.qty)} <span class="pill">${escapeHtml(x.kind === "borrowed" ? "BORROWED" : "ISSUED")}</span>`).join("")
           : "<br>None";
         return `
           <div class="catalog-card">
@@ -2393,11 +2570,12 @@
               <summary>Issued items</summary>
               <div class="meta">${gearList}</div>
             </details>
-            <div class="section-actions" style="margin-top:10px">
-              <button class="btn secondary" type="button" data-action="issue-cadet" data-id="${escapeHtml(c.id)}">Issue Item</button>
-              <button class="btn secondary" type="button" data-action="edit-cadet" data-id="${escapeHtml(c.id)}">Edit</button>
-              <button class="btn danger" type="button" data-action="commission-cadet" data-id="${escapeHtml(c.id)}">Commission Now</button>
-            </div>
+                        ${can("issue") || can("return") || can("manageCadets") || can("commission") ? `<div class="section-actions" style="margin-top:10px">
+              ${can("issue") ? `<button class="btn secondary" type="button" data-action="issue-cadet" data-id="${escapeHtml(c.id)}">Check Out</button>` : ""}
+              ${can("return") ? `<button class="btn secondary" type="button" data-action="checkin-cadet" data-id="${escapeHtml(c.id)}">Check In</button>` : ""}
+              ${can("manageCadets") ? `<button class="btn secondary" type="button" data-action="edit-cadet" data-id="${escapeHtml(c.id)}">Edit</button>` : ""}
+              ${can("commission") ? `<button class="btn danger" type="button" data-action="commission-cadet" data-id="${escapeHtml(c.id)}">Commission Now</button>` : ""}
+            </div>` : ""}
           </div>
         `;
       }).join("") : '<div class="empty-state">No active cadets added.</div>';
@@ -2418,7 +2596,7 @@
             <div class="meta">Barcode: ${escapeHtml(b.barcode)}<br>${contents} item units</div>
             <div class="section-actions" style="margin-top:10px">
               <button class="btn" type="button" data-action="open-bin" data-id="${escapeHtml(b.id)}">Open Bin</button>
-              <button class="btn secondary" type="button" data-action="print-bin" data-id="${escapeHtml(b.id)}">Label</button>
+              ${can("generate") ? `<button class="btn secondary" type="button" data-action="print-bin" data-id="${escapeHtml(b.id)}">Label</button>` : ""}
             </div>
           </div>
         `;
@@ -2438,13 +2616,13 @@
       host.innerHTML = `
         <div class="card" style="margin-top:16px">
           <h2>${escapeHtml(b.name)} <span class="pill">${escapeHtml(b.barcode)}</span></h2>
-          <div class="section-actions" style="margin-bottom:10px">
+          ${can("manageBins") ? `<div class="section-actions" style="margin-bottom:10px">
             <select id="binItemSelect" class="grow" aria-label="Item">${items.map((i) => `<option value="${escapeHtml(i.barcode)}">${escapeHtml(displayName(i))} (${escapeHtml(i.barcode)})</option>`).join("")}</select>
             <input id="binQty" type="number" min="1" value="1" style="width:80px" aria-label="Quantity">
-            <select id="binAction" aria-label="Stock action"><option value="add">Add stock</option><option value="remove">Remove stock</option><option value="issue">Issue to cadet</option></select>
+            <select id="binAction" aria-label="Stock action"><option value="add">Add stock</option><option value="remove">Remove stock</option><option value="issue">Issue to cadet</option><option value="borrow">Borrow to cadet</option></select>
             <select id="binCadet" class="grow" aria-label="Cadet to issue to"><option value="">Select cadet (for issue)</option>${cadets.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("")}</select>
             <button class="btn" type="button" onclick="applyBinMove()">Apply</button>
-          </div>
+          </div>` : ""}
           <div class="table-wrap">
             <table class="data-table">
               <thead><tr><th>Item</th><th>Barcode</th><th>Qty</th></tr></thead>
@@ -2531,6 +2709,7 @@
     }
 
     window.commissionNow = (id) => {
+      if (!can("commission")) { alert("Only an Admin can commission and remove a cadet."); return; }
       const c = cadets.find((x) => x.id === id);
       if (c && confirm(`Commission ${c.name} now? ${c.name} and their issued items will be permanently removed. Items are not returned to stock.`)) {
         commissionCadet(id);
@@ -2592,6 +2771,7 @@
 
     function saveCadetForm(e) {
       e.preventDefault();
+      if (!can("manageCadets")) { showCadetFormError("Your role cannot add or edit cadets."); return; }
       const name = document.getElementById("fCadetName").value.trim();
       if (!name) { showCadetFormError("Enter the cadet's name."); return; }
 
@@ -2634,28 +2814,80 @@
     }
 
     window.assignToCadet = (id) => {
+      if (!can("issue")) { alert("Your role cannot check out items."); return; }
       const c = cadets.find((x) => x.id === id);
       if (!c) return;
-      const code = prompt("Item barcode to issue:");
+      const code = prompt("Item barcode to check out:");
       if (!code) return;
       const item = findItemByCode(code);
       if (!item) { alert("Item barcode not found."); return; }
+      const kindRaw = prompt("Check out as 'issued' or 'borrowed':", "issued");
+      if (!kindRaw) return;
+      const kind = /^b/i.test(kindRaw.trim()) ? "borrowed" : /^i/i.test(kindRaw.trim()) ? "issued" : "";
+      if (!kind) { alert("Enter 'issued' or 'borrowed'."); return; }
       const bin = bins.find((b) => (b.contents || {})[item.barcode] > 0) || null;
-      const qty = Math.max(1, parseInt(prompt("Quantity to issue:", "1"), 10) || 1);
+      const qty = Math.max(1, parseInt(prompt("Quantity to check out:", "1"), 10) || 1);
       if (bin) {
-        // Stock is recorded in a bin: issue from that bin (and the item total).
+        // Stock is recorded in a bin: check out from that bin (and the item total).
         if ((bin.contents[item.barcode] || 0) < qty) { alert("Not enough stock in that bin."); return; }
         bin.contents[item.barcode] -= qty;
         item.qty = Math.max(0, item.qty - qty);
       } else {
-        // No bin holds this item (e.g. imported without bin stock): issue straight from the item quantity.
+        // No bin holds this item (e.g. imported without bin stock): check out straight from the item quantity.
         if (Number(item.qty) < qty) { alert("Not enough stock of this item."); return; }
         item.qty -= qty;
       }
-      issued.push({ cadetId: c.id, cadetName: c.name, barcode: item.barcode, itemName: displayName(item), qty, issuedAt: new Date().toISOString(), binId: bin ? bin.id : null });
-      addLog("ISSUE", item.barcode, `${displayName(item)} → ${c.name}`, `-${qty}`);
+      issued.push({
+        cadetId: c.id,
+        cadetName: c.name,
+        barcode: item.barcode,
+        itemName: displayName(item),
+        qty,
+        kind,
+        issuedAt: new Date().toISOString(),
+        operator: currentUser ? currentUser.name : "",
+        binId: bin ? bin.id : null
+      });
+      addLog(kind === "borrowed" ? "BORROW" : "ISSUE", item.barcode, `${displayName(item)} → ${c.name}`, `-${qty}`, kind);
       saveExtended();
       renderInventory();
+      renderCadets();
+      renderHistory();
+    };
+
+    // Check in all or part of a cadet's issued or borrowed gear. Stock goes back to its bin and item total.
+    window.checkInCadet = (id) => {
+      if (!can("return")) { alert("Your role cannot check in items."); return; }
+      const c = cadets.find((x) => x.id === id);
+      if (!c) return;
+      const gear = issued.filter((x) => x.cadetId === id);
+      if (!gear.length) { alert(`${c.name} has no issued or borrowed items to check in.`); return; }
+      const list = gear.map((x, i) => `${i + 1}. ${x.itemName} × ${x.qty} (${x.kind === "borrowed" ? "borrowed" : "issued"})`).join("\n");
+      const choice = prompt(`Check in item for ${c.name}:\n${list}\n\nEnter item number or barcode:`, "1");
+      if (!choice) return;
+      const record = /^\d+$/.test(choice.trim())
+        ? gear[Number(choice.trim()) - 1]
+        : gear.find((x) => normalizeCode(x.barcode) === normalizeCode(choice));
+      if (!record) { alert("Item not found in this cadet's gear."); return; }
+      const qty = Math.max(1, parseInt(prompt(`Quantity to check in (max ${record.qty}):`, String(record.qty)), 10) || 1);
+      if (qty > record.qty) { alert("Quantity is more than the cadet has."); return; }
+      const item = items.find((x) => x.barcode === record.barcode) || findItemByCode(record.barcode);
+      if (item) {
+        const targetBin = bins.find((b) => b.id === record.binId) || bins.find((b) => b.name === item.location || normalizeCode(b.barcode) === normalizeCode(item.location));
+        if (targetBin) {
+          targetBin.contents = targetBin.contents || {};
+          targetBin.contents[item.barcode] = (targetBin.contents[item.barcode] || 0) + qty;
+        }
+        item.qty += qty;
+      }
+      if (qty >= record.qty) issued = issued.filter((x) => x !== record);
+      else record.qty -= qty;
+      const kind = record.kind === "borrowed" ? "borrowed" : "issued";
+      addLog("RETURN", record.barcode, `${record.itemName} ← ${c.name}`, `+${qty}`, `Checked in (${kind})`);
+      saveExtended();
+      renderInventory();
+      renderCadets();
+      renderBins();
       renderHistory();
     };
 
@@ -2674,6 +2906,7 @@
     };
 
     window.applyBinMove = () => {
+      if (!can("manageBins")) { alert("Your role cannot change bin stock."); return; }
       const b = bins.find((x) => x.id === activeBinId);
       if (!b) return;
       const code = document.getElementById("binItemSelect")?.value;
@@ -2688,21 +2921,23 @@
         if (current < qty || item.qty < qty) { alert("Not enough quantity in this bin."); return; }
         b.contents[code] = current - qty; item.qty -= qty; addLog("BIN OUT", code, displayName(item), `-${qty}`);
       }
-      if (action === "issue") {
+      if (action === "issue" || action === "borrow") {
+        if (!can("issue")) { alert("Your role cannot check out items."); return; }
+        const kind = action === "borrow" ? "borrowed" : "issued";
         const cadetId = document.getElementById("binCadet").value;
         const c = cadets.find((x) => x.id === cadetId);
         if (!c) { alert("Select a cadet."); return; }
         if (current <= 0) {
-          // This bin does not hold the item: issue straight from the item quantity.
+          // This bin does not hold the item: check out straight from the item quantity.
           if (Number(item.qty) < qty) { alert("Not enough stock of this item."); return; }
           item.qty -= qty;
-          issued.push({ cadetId: c.id, cadetName: c.name, barcode: code, itemName: displayName(item), qty, issuedAt: new Date().toISOString(), binId: null });
+          issued.push({ cadetId: c.id, cadetName: c.name, barcode: code, itemName: displayName(item), qty, kind, issuedAt: new Date().toISOString(), operator: currentUser ? currentUser.name : "", binId: null });
         } else {
           if (current < qty || item.qty < qty) { alert("Not enough quantity in this bin."); return; }
           b.contents[code] = current - qty; item.qty -= qty;
-          issued.push({ cadetId: c.id, cadetName: c.name, barcode: code, itemName: displayName(item), qty, issuedAt: new Date().toISOString(), binId: b.id });
+          issued.push({ cadetId: c.id, cadetName: c.name, barcode: code, itemName: displayName(item), qty, kind, issuedAt: new Date().toISOString(), operator: currentUser ? currentUser.name : "", binId: b.id });
         }
-        addLog("ISSUE", code, `${displayName(item)} → ${c.name}`, `-${qty}`);
+        addLog(kind === "borrowed" ? "BORROW" : "ISSUE", code, `${displayName(item)} → ${c.name}`, `-${qty}`, kind);
       }
       saveExtended();
       renderInventory();
@@ -2752,6 +2987,7 @@
     }
 
     function exportCsv() {
+      if (!can("export")) { alert("Your role cannot export inventory."); return; }
       const extraKeys = [];
       items.forEach((i) => Object.keys(i.extra || {}).forEach((k) => {
         if (!extraKeys.includes(k)) extraKeys.push(k);
@@ -2897,6 +3133,7 @@
     }
 
     function importCsv(file) {
+      if (!can("import")) { alert("Your role cannot import inventory."); return; }
       const reader = new FileReader();
       reader.onload = () => {
         const rows = parseCsv(String(reader.result || ""));
@@ -3072,6 +3309,7 @@
     }
 
     function exportCadetsCsv() {
+      if (!can("manageCadets")) { alert("Your role cannot export cadets."); return; }
       const now = new Date();
       const rows = [
         ["name", "id", "as_level", "commission_date"],
@@ -3081,6 +3319,7 @@
     }
 
     function downloadCadetTemplate() {
+      if (!can("manageCadets")) return;
       downloadText(
         "cadet-import-template.csv",
         "name,id,as_level,commission_date\nJane Doe,doe-jane,AS 200,2028-05-15\nJohn Smith,,100,2029-05-10\n"
@@ -3140,6 +3379,7 @@
     }
 
     function importCadetsCsv(file) {
+      if (!can("manageCadets")) { alert("Your role cannot import cadets."); return; }
       const reader = new FileReader();
       reader.onload = () => {
         const rows = parseCsv(String(reader.result || ""));
@@ -3260,11 +3500,20 @@
       });
     });
 
+    function syncShipmentRefRow() {
+      const row = document.getElementById("shipmentRefRow");
+      if (row) row.style.display = scanMode === "SHIPMENT" && can("receive") ? "" : "none";
+    }
+
     document.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
+        const mode = btn.dataset.mode;
+        const allowed = mode === "LOOKUP" || (mode === "OUT" ? can("stockOut") : can("receive"));
+        if (!allowed) { setStatus("Your role cannot use this scan mode. Use LOOKUP mode.", "err"); return; }
         document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        scanMode = btn.dataset.mode;
+        scanMode = mode;
+        syncShipmentRefRow();
       });
     });
 
@@ -3379,6 +3628,9 @@
       else if (action === "commission-cadet") window.commissionNow(id);
       else if (action === "open-bin") window.openBin(id);
       else if (action === "print-bin") window.printBin(id);
+      else if (action === "checkin-cadet") window.checkInCadet(id);
+      else if (action === "reset-password") window.resetUserPassword(id);
+      else if (action === "delete-user") window.deleteUser(id);
     });
 
     // A page left open past midnight (or past a school-year boundary) catches up when it is seen again.
@@ -3396,14 +3648,17 @@
     }, 60 * 1000);
 
     document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+      if (!can("clearLog")) { alert("Only an Admin can clear the movement log."); return; }
       if (!confirm("Clear movement log?")) return;
       logs = [];
+      addLog("CLEAR LOG", "—", "Movement log cleared", "—");
       saveData();
       renderHistory();
     });
 
     document.getElementById("itemForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      if (!can("manageItems")) { closeModal(); return; }
       const barcode = document.getElementById("fBarcode").value.trim();
       const aliases = document.getElementById("fAliases").value
         .split(",")
@@ -3444,11 +3699,12 @@
         targetBin.contents = targetBin.contents || {};
         targetBin.contents[savedItem.barcode] = (targetBin.contents[savedItem.barcode] || 0) + qty;
       }
+      addLog(editingOriginalBarcode ? "EDIT ITEM" : "ADD ITEM", barcode, savedItem ? displayName(savedItem) : barcode, "Saved");
       saveExtended();
       renderInventory();
       renderHistory();
       closeModal();
-      setStatus(`Saved <strong>${escapeHtml(displayName(savedItem))}</strong> (${escapeHtml(barcode)}). You can scan it again in IN, OUT, or LOOKUP mode.`, "ok");
+      setStatus(`Saved <strong>${escapeHtml(displayName(savedItem))}</strong> (${escapeHtml(barcode)}). You can scan it again in IN, OUT, SHIPMENT, or LOOKUP mode.`, "ok");
     });
 
     document.getElementById("genBtn").addEventListener("click", generateBarcode);
@@ -3463,6 +3719,215 @@
       URL.revokeObjectURL(url);
     });
 
+    // ---- Login, roles and admin portal ----
+    function saveUsers() {
+      try { localStorage.setItem(STORAGE_USERS, JSON.stringify(users)); }
+      catch (error) { console.warn("Could not save users:", error); }
+    }
+
+    function showLoginError(msg) {
+      const el = document.getElementById("loginError");
+      if (!el) return;
+      el.textContent = msg;
+      el.style.display = msg ? "block" : "none";
+    }
+
+    function showPortalStatus(msg, kind = "ok") {
+      const el = document.getElementById("portalStatus");
+      if (!el) return;
+      el.textContent = msg;
+      el.className = "status-box " + kind;
+      el.style.display = msg ? "block" : "none";
+    }
+
+    function updateUserBar() {
+      const chip = document.getElementById("userChip");
+      if (!chip) return;
+      chip.innerHTML = currentUser
+        ? `<strong>${escapeHtml(currentUser.name)}</strong> · <span>${escapeHtml(currentUser.role)}</span>`
+        : "";
+    }
+
+    function renderUsers() {
+      const tbody = document.getElementById("usersBody");
+      if (!tbody) return;
+      const count = document.getElementById("portalUserCount");
+      if (count) count.textContent = `${users.length} users`;
+      tbody.innerHTML = users.map((u) => {
+        const isSelf = currentUser && u.id === currentUser.id;
+        return `<tr>
+          <td>${escapeHtml(u.name)}${isSelf ? " (you)" : ""}</td>
+          <td>${escapeHtml(u.username)}</td>
+          <td><span class="pill">${escapeHtml(u.role)}</span></td>
+          <td><div class="section-actions">
+            <button class="btn secondary" type="button" data-action="reset-password" data-id="${escapeHtml(u.id)}">Reset Password</button>
+            ${isSelf ? "" : `<button class="btn danger" type="button" data-action="delete-user" data-id="${escapeHtml(u.id)}">Delete</button>`}
+          </div></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderAll() {
+      renderInventory();
+      renderHistory();
+      renderCadets();
+      renderBins();
+      if (can("manageUsers")) renderUsers();
+      syncShipmentRefRow();
+    }
+
+    function applyRoleUi() {
+      if (!currentUser) return;
+      const portalBtn = document.getElementById("portalTabBtn");
+      if (portalBtn) portalBtn.style.display = can("manageUsers") ? "" : "none";
+      const genBtn = document.querySelector('.tab-btn[data-tab="generator"]');
+      if (genBtn) genBtn.style.display = can("generate") ? "" : "none";
+
+      const toggle = (id, show) => { const el = document.getElementById(id); if (el) el.style.display = show ? "" : "none"; };
+      toggle("addItemBtn", can("manageItems"));
+      toggle("exportCsvBtn", can("export"));
+      const importInvLabel = document.getElementById("importCsvInput")?.closest("label");
+      if (importInvLabel) importInvLabel.style.display = can("import") ? "" : "none";
+      toggle("addCadetBtn", can("manageCadets"));
+      toggle("exportCadetsBtn", can("manageCadets"));
+      toggle("cadetTemplateBtn", can("manageCadets"));
+      const importCadetLabel = document.getElementById("importCadetsInput")?.closest("label");
+      if (importCadetLabel) importCadetLabel.style.display = can("manageCadets") ? "" : "none";
+      toggle("addBinBtn", can("manageBins"));
+      toggle("clearHistoryBtn", can("clearLog"));
+
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        const mode = btn.dataset.mode;
+        const allowed = mode === "LOOKUP" || (mode === "OUT" ? can("stockOut") : can("receive"));
+        btn.style.display = allowed ? "" : "none";
+        btn.disabled = !allowed;
+        if (!allowed) btn.classList.remove("active");
+      });
+      const lookupBtn = document.querySelector('.mode-btn[data-mode="LOOKUP"]');
+      if (scanMode !== "LOOKUP" && !(scanMode === "OUT" ? can("stockOut") : can("receive"))) {
+        scanMode = "LOOKUP";
+        if (lookupBtn) lookupBtn.classList.add("active");
+      }
+      syncShipmentRefRow();
+
+      const activeTabBtn = document.querySelector(".tab-btn.active");
+      if (activeTabBtn && activeTabBtn.style.display === "none") {
+        document.querySelector('.tab-btn[data-tab="scan"]')?.click();
+      }
+    }
+
+    function enterApp() {
+      document.getElementById("loginScreen").hidden = true;
+      updateUserBar();
+      applyRoleUi();
+      renderAll();
+      if (can("generate")) { try { generateBarcode(); } catch (error) { console.warn("Barcode preview skipped:", error); } }
+    }
+
+    async function initAuth() {
+      users = loadJson(STORAGE_USERS, []);
+      if (!users.length) {
+        const defaults = [
+          { id: "user-admin", name: "Admin", username: "admin", role: "Admin", password: "admin123" },
+          { id: "user-lrs", name: "LRS Staff", username: "lrs", role: "LRS", password: "lrs123" },
+          { id: "user-cadet", name: "Cadet Viewer", username: "cadet", role: "Cadet", password: "cadet123" }
+        ];
+        for (const d of defaults) {
+          users.push({ id: d.id, name: d.name, username: d.username, role: d.role, passwordHash: await hashPassword(d.password), createdAt: new Date().toISOString() });
+        }
+        saveUsers();
+      }
+      users = users.filter((u) => u && u.username && u.id);
+      users.forEach((u) => { if (!ROLE_DEFS[u.role]) u.role = "Cadet"; });
+      let sessionId = null;
+      try { sessionId = sessionStorage.getItem(STORAGE_SESSION); } catch (error) { console.warn("Session read failed:", error); }
+      const sessionUser = users.find((u) => u.id === sessionId);
+      if (sessionUser) {
+        currentUser = sessionUser;
+        enterApp();
+      } else {
+        currentUser = null;
+        document.getElementById("loginScreen").hidden = false;
+        document.getElementById("loginUsername")?.focus();
+      }
+    }
+
+    window.resetUserPassword = async (id) => {
+      if (!can("manageUsers")) { alert("Only an Admin can reset passwords."); return; }
+      const u = users.find((x) => x.id === id);
+      if (!u) return;
+      const pw = prompt(`New password for ${u.name} (${u.username}):`);
+      if (!pw) return;
+      if (pw.length < 4) { alert("Password must be at least 4 characters."); return; }
+      u.passwordHash = await hashPassword(pw);
+      saveUsers();
+      showPortalStatus(`Password updated for ${u.username}.`, "ok");
+    };
+
+    window.deleteUser = (id) => {
+      if (!can("manageUsers")) { alert("Only an Admin can delete users."); return; }
+      const u = users.find((x) => x.id === id);
+      if (!u) return;
+      if (currentUser && u.id === currentUser.id) { alert("You cannot delete your own account."); return; }
+      if (u.role === "Admin" && users.filter((x) => x.role === "Admin").length <= 1) { alert("Keep at least one Admin account."); return; }
+      if (!confirm(`Delete portal user ${u.username}?`)) return;
+      users = users.filter((x) => x.id !== id);
+      saveUsers();
+      renderUsers();
+      showPortalStatus(`Deleted user ${u.username}.`, "ok");
+    };
+
+    document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!users.length) { showLoginError("Accounts are still loading. Try again."); return; }
+      const username = document.getElementById("loginUsername").value.trim().toLowerCase();
+      const password = document.getElementById("loginPassword").value;
+      const user = users.find((u) => String(u.username || "").toLowerCase() === username);
+      showLoginError("");
+      if (!user) {
+        showLoginError("Unknown username or password.");
+        return;
+      }
+      const hash = await hashPassword(password);
+      if (hash !== user.passwordHash) {
+        showLoginError("Unknown username or password.");
+        return;
+      }
+      currentUser = user;
+      try { sessionStorage.setItem(STORAGE_SESSION, user.id); } catch (error) { console.warn("Session save failed:", error); }
+      document.getElementById("loginPassword").value = "";
+      enterApp();
+    });
+
+    document.getElementById("logoutBtn")?.addEventListener("click", async () => {
+      try { await stopCamera(); } catch (error) { console.warn("Camera stop warning:", error); }
+      try { sessionStorage.removeItem(STORAGE_SESSION); } catch (error) { console.warn("Session clear failed:", error); }
+      currentUser = null;
+      location.reload();
+    });
+
+    document.getElementById("userForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!can("manageUsers")) { showPortalStatus("Only an Admin can add users.", "err"); return; }
+      const name = document.getElementById("userFullName").value.trim();
+      const username = document.getElementById("userUsername").value.trim().toLowerCase();
+      const role = document.getElementById("userRole").value;
+      const password = document.getElementById("userPassword").value;
+      if (!name || !username || password.length < 4) {
+        showPortalStatus("Enter a name, username, and a password of at least 4 characters.", "err");
+        return;
+      }
+      if (users.some((u) => String(u.username).toLowerCase() === username)) {
+        showPortalStatus(`Username "${username}" is already used.`, "err");
+        return;
+      }
+      users.push({ id: "user-" + Date.now(), name, username, role: ROLE_DEFS[role] ? role : "LRS", passwordHash: await hashPassword(password), createdAt: new Date().toISOString() });
+      saveUsers();
+      e.target.reset();
+      renderUsers();
+      showPortalStatus(`Added ${name} as ${role}.`, "ok");
+    });
+
     // Init
     try { localStorage.removeItem(STORAGE_ARCHIVE); } catch (error) { console.warn("Archive cleanup skipped:", error); }
     runCommissioningSweep();
@@ -3471,6 +3936,7 @@
     renderCadets();
     renderBins();
     generateBarcode();
+    initAuth();
   </script>
 </body>
 </html>

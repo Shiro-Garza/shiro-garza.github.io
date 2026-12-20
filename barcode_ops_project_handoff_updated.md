@@ -296,6 +296,29 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
 
 **Check status:** JavaScript syntax passes. The scan handler, hint text, and Light button visibility were checked in the browser; a real camera scan could not be tested in this environment.
 
+### M. Role-based login portal, cadet check-in/out, and shipment receiving
+
+**User request:** Add an admin login portal; make deletion admin-only; track cadet work in and out for issued or borrowed gear; add shipments as another IN option; add an LRS role-based login portal with set permissions; show who is doing the issuing in the log.
+
+**Implemented in `index.html` (December 20, 2026):**
+
+- **Login screen** appears before the app. Accounts are stored in `localStorage` under `barcodeOps_users_v1` with SHA-256 password hashes. The signed-in session is kept in `sessionStorage` under `barcodeOps_session_v1`; **Sign Out** ends it.
+- **Default accounts** (created on first load): `admin / admin123` (Admin), `lrs / lrs123` (LRS), `cadet / cadet123` (Cadet). Passwords can be reset from the Admin tab.
+- **Roles and permissions** (`ROLE_DEFS` in the script):
+  - **Admin:** all actions, plus delete item, clear log, commission cadets, and manage portal users.
+  - **LRS:** LOOKUP, IN, OUT, SHIPMENT receiving, add/edit/import/export inventory, cadet check-out and check-in, add/edit/import/export cadets, manage bins, generator, view log. LRS cannot delete items, clear the log, commission cadets, or manage users.
+  - **Cadet:** read-only LOOKUP, Inventory, Cadets, Bins, History. Edit/delete/add buttons and IN/OUT/SHIPMENT modes are hidden and blocked in code.
+- **Admin tab (admin only):** add portal users, reset passwords, delete users. The last Admin and the signed-in account cannot be deleted.
+- **Delete is admin only:** item Delete buttons are hidden for non-admins and the delete function, Clear Log, and Commission Now each check the Admin permission and log the action.
+- **Cadet check-out / check-in:** each cadet card has **Check Out** and **Check In**. Check Out asks for barcode, `issued` or `borrowed`, and quantity. Check In lists the cadet's gear, returns all or part of the quantity to its bin and item stock, and removes the record when fully returned. Issued and borrowed records are tagged and shown on the cadet card. Bin actions also offer "Issue to cadet" and "Borrow to cadet".
+- **SHIPMENT IN mode:** new scanner mode button. Scans add +1 to stock and bin contents, log `SHIPMENT IN`, and save the optional shipment / PO / packing slip reference in the log Notes column.
+- **Log operator:** every new movement log entry stores and shows `operator`, `role`, and optional `notes`. The History table now has **By** and **Notes** columns. Older entries show `—` for the operator.
+- **Permissions are enforced in code** in the action functions as well as hidden in the UI.
+
+**Important limitation:** this login runs in the browser only (GitHub Pages is static). It stops casual access and separates roles on one device, but a user with browser developer tools can read or edit `localStorage`. For real security, move login and data to a PHP/MySQL backend with server-side sessions, `password_hash()` / `password_verify()`, prepared statements, HTTPS, CSRF tokens, and permission checks on every endpoint. That backend is not built yet.
+
+**Check status:** JavaScript syntax passes. Browser tests passed for LRS login, Cadet read-only UI, Admin tab and user creation, admin-only delete guard, cadet borrow check-out, shipment receive with reference, and check-in back to stock. Operator and notes were present in the stored log entries.
+
 ---
 
 ## 3. App Versions / Work Described During the Project
@@ -455,6 +478,10 @@ A shared backend such as Firebase or Supabase could later support:
 - Role-based access and backups.
 
 No shared backend has been confirmed as implemented.
+
+### Client-side role login
+
+`index.html` now has an Admin / LRS / Cadet login portal backed by browser storage. It is not secure against a user with developer tools or access to the device. A PHP backend would be needed for real accounts: server-side sessions, hashed passwords, permission checks on each request, CSRF protection, HTTPS, and a shared database. GitHub Pages cannot run PHP files.
 
 ---
 
