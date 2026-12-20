@@ -1,0 +1,488 @@
+# Barcode Ops — Complete Project Handoff
+
+**Last updated:** December 19, 2026  
+**Purpose:** Complete handoff of the user's requests, decisions, app behavior discussed or produced, current architecture, and remaining work.
+
+---
+
+## 1. Project Overview
+
+Barcode Ops is intended to be a mobile-friendly, single-page web application for managing Detachment inventory and equipment accountability. It should support:
+
+- Barcode scanning on iPhone and desktop.
+- Item/catalog identification and stock tracking.
+- Separate item barcodes and bin/location barcodes.
+- Cadet roster and equipment issuance.
+- Commissioning-date processing.
+- A separate, restricted archive with a maximum retention period of one year.
+- Inventory movement history and auditability.
+- Barcode label generation.
+- Deployment through GitHub Pages.
+
+The app has been developed as a single HTML file using browser-side JavaScript and `localStorage`. A shared, multi-device database has not yet been implemented.
+
+---
+
+## 2. User Requirements and Decisions
+
+### A. Learn and use barcode-based inventory
+
+**User request:** Explain how barcodes work and how to use them to build an inventory system.
+
+**Topics and design guidance provided:**
+
+- 1D symbologies: UPC-A, EAN-13, Code 128, and Code 39.
+- 2D symbologies: QR Code and Data Matrix.
+- Barcode anatomy: quiet zones, guard patterns, data modules, and check digits.
+- Scanner capture modes, including 2D area imagers and USB HID / keyboard-wedge input.
+- Separate item/SKU identifiers from bin/location identifiers.
+- Prefer an auditable movement log (`IN`, `OUT`, `ADJUST`, `ISSUE`) over silently overwriting stock values.
+
+### B. Single-file web application
+
+**User request:** Build a barcode scanning app and explain how to generate barcodes.
+
+**App implementation described and produced during the project:**
+
+- Self-contained HTML, CSS, and JavaScript.
+- `html5-qrcode` for live camera scanning.
+- `JsBarcode` for generating, downloading, and printing barcode labels.
+- Supported label formats: Code 128, Code 39, UPC-A, and EAN-13.
+- USB HID / manual barcode entry.
+- Auto-focus and duplicate-scan debouncing.
+- `localStorage` persistence for inventory and movement history.
+- Scanner action modes:
+  - `LOOKUP`
+  - `+ IN`
+  - `- OUT`
+- CSV export/import for backups and manual movement of data between devices.
+
+### C. Existing military / uniform barcodes
+
+**User request:** Use existing barcodes from uniform and equipment tags. The user supplied photographs of three tags.
+
+**Barcode normalization and alias handling described:**
+
+- `normalizeCode` strips spaces and dashes.
+- Multiple barcodes/aliases can resolve to one catalog item.
+- NSN is retained as the primary catalog identifier where available.
+- The middle UPC-A barcode was recommended for quick phone scanning when multiple barcodes are printed on one tag.
+
+| Item | Primary ID / NSN | UPC-A | Other aliases |
+|---|---:|---:|---|
+| MEDIUM-REGULAR Uniform Item | `8415-01-580-1341` | `718020551319` | `8415015801341` |
+| NECKTIE (1 EA) | `8440013815531` | `718020002996` | `8440-01-381-5531`, `2F2203642373735000274D00` |
+| Shoes, Men's — 9D (1 EA) | `8430014561822` | `718020019819` | `8430-01-456-1822`, `2F2203755335839000046F61` |
+
+**Scanning note:** On stacked tags, isolate the intended UPC barcode by covering adjacent barcodes or adjusting the camera framing. The catalog should continue to recognize all configured aliases for an item.
+
+### D. GitHub Pages / iPhone deployment
+
+**User request:** Run the app on an iPhone.
+
+**Deployment guidance provided:**
+
+1. Put the app's `index.html` in the root of the repository's `main` branch.
+2. Enable GitHub Pages and enforce HTTPS.
+3. Open the GitHub Pages HTTPS URL in iPhone Safari.
+4. Use Safari's Share menu and Add to Home Screen for an app-like launch.
+5. After deployment updates, wait for the GitHub Actions / Pages deployment to complete, then reload the page. If Safari continues showing an old build, clear the site's cached website data.
+
+The previously discussed URL pattern was:
+
+`https://shiro-garza.github.io/<repo-name>/`
+
+The exact repository name must be substituted.
+
+### E. iPhone camera selection fix
+
+**User-reported issue:** On iPhone, selecting Back Camera in the dropdown still caused the app to use the Front Camera. The user supplied a screen recording dated December 18, 2026.
+
+**Fixes described as implemented in the camera-fixed version:**
+
+- Request camera permission after the user taps Start Camera so iOS Safari can expose camera labels.
+- Rank cameras using a `scoreRearCamera()` helper, preferring rear wide / dual-wide cameras and penalizing front/selfie cameras.
+- Try the selected camera `deviceId` first, then scored rear-camera IDs, then environment-facing constraints.
+- Synchronize the dropdown with the camera that actually started.
+- Remove rigid aspect-ratio locking that can cause iOS WebRTC startup failures.
+- Avoid assuming `cameras[0]` is the rear camera.
+
+**User confirmation:** The user confirmed that the camera fix worked.
+
+### F. Scanner appearance and behavior
+
+**User requests:**
+
+- Add a red laser line to the scanner.
+- Later make the red line static rather than animated.
+- Keep the scanning area practical and visible.
+- Prevent rapid duplicate scans from creating repeated transactions.
+- Pause scanning when an unknown barcode needs to be added.
+
+**Behavior described in the redline version:**
+
+- Red scanning line.
+- Expanded barcode format support.
+- Wider scan region.
+- Duplicate-scan cooldown.
+- Unknown barcode opens a Quick-Add modal and pauses the scanner.
+- Saving a newly added item refreshes the history display.
+
+**Latest visual requirement:** The red line should be static, not animated. Remove animation/keyframes and any motion effect from that line.
+
+### G. Inventory tab redesign
+
+**User request:** Make the Inventory tab look more like Amazon's product browsing experience while keeping the History tab.
+
+**Expected design direction:**
+
+- Product-style cards with clear item names and identifiers.
+- Search/filter controls.
+- Visible stock quantities and item details.
+- Clean, modern layout that works on phone and desktop.
+- Keep the History tab and existing transaction history functionality.
+- Do not remove existing scanner or inventory capabilities while restyling the interface.
+
+### H. Separate item barcodes and bin barcodes
+
+**User request:** Implement two different barcode purposes.
+
+#### Item barcode
+
+An item barcode identifies a catalog item or item type/variant. It is used to:
+
+- Add/register an item in the system.
+- Find the catalog record.
+- Receive or adjust stock.
+- Associate the item with a bin.
+- Identify the item during an issue or return transaction.
+
+#### Bin barcode
+
+Each bin should have its own unique barcode and bin ID. Scanning a bin barcode should:
+
+- Open that bin's detail view.
+- Show all items currently recorded in the bin.
+- Show quantities for each item.
+- Allow authorized inventory actions such as adding stock, removing stock, or issuing equipment.
+- Record the recipient when equipment is issued to a cadet.
+- Preserve a transaction record identifying the bin, item, quantity, action, recipient (when applicable), date/time, and operator if the app supports operator identity.
+
+A bin barcode identifies the **location**, not the item. An item barcode identifies the **catalog item**, not the bin.
+
+### I. Cadets, issuance, and commissioning
+
+**User request:** Add cadet commissioning dates and automatically stop tracking a cadet's issued equipment when the commissioning date is reached.
+
+The user clarified the intended disposition:
+
+- When cadets commission, they take the items that were issued to them.
+- Those items are not returned to the detachment's available stock.
+- The cadet should be removed from the active list.
+- Commissioned equipment should no longer inflate active inventory numbers.
+
+**Required commissioning behavior:**
+
+1. A cadet has a stored commissioning date.
+2. When the commissioning date is reached, the system identifies the cadet as commissioned.
+3. Remove the cadet from the active roster.
+4. Remove their issued equipment from active inventory/accountability tracking.
+5. Do **not** return those items to available stock.
+6. Do not count retained equipment as available or active detachment inventory.
+7. Preserve the issuance and commissioning information in the separate archive described below.
+8. Record the commissioning date and the date the archive entry was created.
+
+**Important inventory accounting safeguard:**
+
+The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction already reduced available stock at the time of issuance, commissioning must not subtract that same quantity from available stock again. Commissioning should close the active cadet assignment and mark the equipment as retained / disposed through commissioning, while keeping the transaction trail. If the app tracks total owned quantity separately from available quantity, update those fields consistently and document their meanings.
+
+### J. Separate archive and one-year retention
+
+**User request:** Keep commissioned cadets and their records separate and deep in storage in case they are needed, but retain them for one year maximum.
+
+**Archive requirements:**
+
+- Keep commissioned cadet records out of the active roster.
+- Keep commissioned equipment out of active inventory and available-stock totals.
+- Move/copy the cadet's relevant information, issued equipment, issuance transactions, and commissioning event to a separate archive.
+- Keep the archive out of normal inventory counts and ordinary active workflows.
+- Make archived records retrievable if needed during the retention period.
+- Store both commissioning date and archive/expiration date.
+- Retain records for no more than 365 days after commissioning.
+- Automatically purge expired archive records.
+- Archive the records successfully before deleting them from active storage.
+- Make archive/purge operations safe to retry without duplicating records or accidentally purging active records.
+
+**Trigger timing:** Browser-only `localStorage` apps cannot run scheduled work while closed. With the current architecture, the app can process due commissioning records and purge expired archive entries when it opens or when a relevant screen/action runs. True background processing requires a backend or scheduled service.
+
+**Data protection note:** The user requested deletion from active data and a maximum one-year archive. Any real deployment should confirm applicable unit/organizational records-retention rules before using this workflow for official personnel or property records. The app should not claim secure deletion from backups or other devices unless those systems are also controlled.
+
+---
+
+## 3. App Versions / Work Described During the Project
+
+The following filenames and version purposes were used in the conversation:
+
+| File / version | Purpose and changes described |
+|---|---|
+| `barcode-ops-fixed.html` | Camera-selection fix for iPhone Safari; rear-camera preference and permission-first enumeration. |
+| `barcode-ops-redline.html` | Expanded scanner behavior, red laser line, barcode format support, wider scan region, duplicate cooldown, unknown-barcode Quick-Add, history refresh. |
+| `barcode-ops-command-center.html` | Expanded command-center version described as including Scanner, Inventory, Cadets, Bins, Archive, History, and Generator tabs, plus camera fixes and preloaded barcode aliases. |
+| `index.html` | Intended GitHub Pages deployment filename. |
+
+**Status caution:** The conversation described these files and features as produced, but this handoff does not independently verify that every listed feature is present, complete, or tested in the latest downloadable HTML. Inspect the actual latest HTML before treating this handoff as proof of implementation. The user confirmed the iPhone camera fix worked; the later full command-center workflow was described as ready for local testing.
+
+### Features described for the expanded command center
+
+- Tabs: Scanner, Inventory, Cadets, Bins, Archive, History, Generator.
+- Cadet roster and commissioning dates.
+- Commissioning archive with 365-day retention.
+- No return-to-stock for equipment retained by commissioned cadets.
+- Unique bin barcodes and bin detail views.
+- Stock adjustments and equipment issuance from a bin.
+- Preloaded Uniform, Necktie, and Men's 9D Shoes catalog items.
+- Storage key was described as `barcodeOps_items_v3`.
+- CSS selector typo and incomplete modal/script/event-listener wiring were described as fixed.
+
+---
+
+## 4. Suggested Data Model
+
+The following is a practical structure for implementing and validating the requirements. It is a design recommendation, not a claim that every field already exists in the current HTML.
+
+### Items
+
+- `itemId` — stable internal catalog ID.
+- `name`
+- `nsn` — optional primary military/catalog identifier.
+- `description`
+- `category`
+- `size` / `variant`
+- `barcodes[]` — primary barcode and aliases.
+- `active`
+- Optional image / notes.
+
+### Bins
+
+- `binId` — stable unique ID.
+- `name` / `label`.
+- `barcode` — unique bin barcode.
+- `location` / `description`.
+- `active`.
+
+### Bin stock
+
+- `binId`
+- `itemId`
+- `quantity`
+- `updatedAt`
+
+A bin-stock record should be the source for the quantity of a given item in a given bin, or be reconciled against the movement log if the app uses a ledger-first design.
+
+### Cadets
+
+- `cadetId` — stable internal ID.
+- `name` and required roster fields.
+- `commissioningDate`
+- `status` — active / commissioned.
+- `createdAt`
+- `updatedAt`
+
+### Issuance / assignment
+
+- `issueId`
+- `cadetId`
+- `itemId`
+- `binId` (where the equipment was issued from, if known).
+- `quantity`
+- `issuedAt`
+- `status` — active assignment / returned / retained on commissioning.
+- `returnedAt` (when applicable).
+
+### Movement history
+
+- `transactionId`
+- `type` — IN / OUT / ADJUST / ISSUE / RETURN / COMMISSION.
+- `itemId`
+- `binId`
+- `quantity`
+- `cadetId` (when applicable).
+- `timestamp`
+- `notes`
+- `operator` (if supported).
+
+History should be append-only in normal use. Corrections should be represented as additional adjustment transactions rather than silently rewriting old movements.
+
+### Commissioning archive
+
+- `archiveId`
+- `cadetId`
+- `cadetSnapshot`
+- `issuedEquipmentSnapshot[]`
+- `relatedTransactions[]`
+- `commissioningDate`
+- `archivedAt`
+- `expiresAt` — commissioning date plus 365 days.
+- `archiveStatus`
+
+The archive should not be included in active stock calculations.
+
+---
+
+## 5. Inventory Accounting Rules
+
+To keep the numbers true:
+
+- **Available stock** means stock physically available for issue in active bins.
+- **Issued / assigned stock** means equipment currently assigned to active cadets, if the app tracks it separately.
+- **Commissioned / retained stock** means equipment retained by a commissioned cadet and no longer tracked as active detachment inventory.
+- **Archived records** are historical records only; they do not contribute to active quantity totals.
+- An issue should reduce available stock once.
+- A return should increase available stock once, into the appropriate bin.
+- A commissioning event should close active assignments and classify the equipment as retained; it must not return it to stock.
+- A commissioning event must not double-decrement stock already reduced during issuance.
+- A repeated commissioning run must be idempotent: it must not create duplicate archive entries or repeat inventory adjustments.
+- A failed archive write must not delete the active cadet or assignment.
+
+The UI should make it clear whether a displayed number is available stock, active issued quantity, or total active detachment inventory.
+
+---
+
+## 6. Current Architecture and Known Limitations
+
+### Current storage approach
+
+The app has been described as using browser `localStorage`.
+
+Implications:
+
+- Data is stored separately in each browser/device.
+- A PC and iPhone do not automatically share updates.
+- Clearing browser/site data can remove locally stored app data.
+- Export/import can transfer data manually, but it is not real-time synchronization.
+- Browser-only commissioning and archive cleanup can run when the app is opened, not reliably at a scheduled time while it is closed.
+
+### Multi-device / shared database
+
+The user put Google Sheets integration on the back burner. Do not make Google Sheets integration the immediate next task unless the user brings it back.
+
+A shared backend such as Firebase or Supabase could later support:
+
+- Shared inventory across PC and iPhone.
+- Multi-user access.
+- Centralized transaction history.
+- Server-side commissioning processing.
+- Scheduled archive expiration and purge.
+- Role-based access and backups.
+
+No shared backend has been confirmed as implemented.
+
+---
+
+## 7. Deployment and Troubleshooting Checklist
+
+1. Confirm the latest HTML file contains all intended features.
+2. Save/copy the deployable file as `index.html`.
+3. Commit it to the repository's `main` branch.
+4. Confirm GitHub Pages is configured to publish the correct branch/folder.
+5. Confirm HTTPS is enabled.
+6. Wait for deployment to complete.
+7. Open the HTTPS Pages URL in Safari on iPhone.
+8. Grant camera permission when prompted.
+9. Start the scanner and verify the rear camera is selected.
+10. Test a known item barcode, an unknown item barcode, and a bin barcode.
+11. Test `IN`, `OUT`, and `LOOKUP` behavior.
+12. Test issuing equipment to a cadet from a bin.
+13. Test a cadet with a commissioning date that is due.
+14. Confirm the cadet disappears from the active roster and is moved to the archive.
+15. Confirm commissioned equipment is not returned to available stock and does not appear in active inventory totals.
+16. Confirm archive records expire after 365 days.
+17. Test duplicate scans and repeated commissioning processing.
+18. Export a backup before significant data migration or testing.
+
+### iPhone camera troubleshooting
+
+- Start camera permission flow from a user tap.
+- Prefer a rear camera; do not assume the first enumerated camera is rear-facing.
+- If a rear multi-lens option fails, try another rear camera option.
+- If the deployed UI appears stale, wait for Pages deployment and reload/clear site cache.
+
+---
+
+## 8. Testing Scenarios
+
+At minimum, test these scenarios before relying on the app:
+
+### Barcode and scanner
+
+- Known item barcode resolves to the correct item.
+- Each configured alias resolves to the same item.
+- Unknown barcode opens Quick-Add and pauses scanning.
+- Saving Quick-Add updates inventory and history.
+- Rapid duplicate scans do not create duplicate transactions.
+- iPhone selects and starts the rear camera.
+- Bin barcode opens the correct bin, not an item record.
+
+### Bin and inventory
+
+- Adding stock to a bin increases that bin's item quantity.
+- Removing stock decreases the correct bin quantity.
+- A bin can contain multiple item types.
+- An item can be located in more than one bin if supported.
+- Issuing an item from a bin decreases that bin's available quantity.
+- Inventory totals reconcile with bin quantities and active assignments.
+
+### Cadet issuance and commissioning
+
+- Issuing gear records cadet, item, quantity, date, and source bin.
+- Returning gear restores quantity to the correct bin.
+- Commissioning a cadet does not return retained equipment to stock.
+- Commissioning does not double-decrement available stock.
+- The cadet and their active assignments are removed from active views.
+- A separate archive entry is created with the correct commissioning date.
+- Re-running the due-commissioning process does not duplicate archive entries.
+- An archive-write failure does not delete the active records.
+
+### Archive expiration
+
+- An archive entry remains available before its expiration date.
+- An entry becomes eligible for purge after 365 days.
+- Expired records are purged from the archive.
+- Purging archive records does not change active inventory quantities.
+- Archived data is excluded from active roster and inventory totals.
+
+---
+
+## 9. Next Steps / Outstanding Work
+
+1. Inspect the actual latest HTML file and verify what is implemented versus only described.
+2. Consolidate the camera-fixed, scanner, inventory, cadet, bin, archive, and history features into one tested `index.html`.
+3. Confirm the static red scan line and the product-card Inventory layout.
+4. Validate the item-barcode / bin-barcode distinction end to end.
+5. Verify commissioning and archive accounting, especially no double-decrement and no return-to-stock.
+6. Add or confirm a clear archive access method that stays separate from active screens.
+7. Test 365-day expiration and idempotent cleanup.
+8. Keep Google Sheets integration deferred.
+9. Consider a shared backend and server-side scheduled cleanup later if multi-device synchronization or reliable background processing is required.
+
+---
+
+## 10. Quick Reference — Final User Decisions
+
+- Use existing uniform/equipment barcodes where possible and support aliases.
+- Keep NSN/catalog identity separate from barcode aliases.
+- iPhone scanner must use the rear camera reliably.
+- The scanner red line should be static.
+- Inventory should use a clean, Amazon-like product-card layout.
+- Keep the History tab.
+- Use one barcode for an item and a separate unique barcode for each bin.
+- Scanning a bin barcode opens that bin and its contents.
+- Bin workflows must support adding/removing stock and recording cadet recipients when issuing.
+- Track cadets and their commissioning dates.
+- When the commissioning date is reached, remove the cadet and their issued items from active data.
+- Commissioned cadets keep the equipment issued to them; it is not returned to available stock.
+- Commissioned equipment must not inflate active inventory numbers.
+- Preserve records separately in a deep/restricted archive for a maximum of 365 days.
+- Purge archive records after the one-year limit.
+- Archive successfully before deleting active records.
+- Google Sheets integration is on the back burner for now.
