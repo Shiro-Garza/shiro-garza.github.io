@@ -600,6 +600,7 @@
             <button type="button" class="inv-filter" data-filter="Male" aria-pressed="false">Male</button>
             <button type="button" class="inv-filter" data-filter="Female" aria-pressed="false">Female</button>
           </div>
+          <button id="clearFiltersBtn" class="btn secondary" type="button" style="display:none; align-self:center;">Clear filters</button>
         </div>
         <div id="inventoryStatus" class="status-box" style="display:none"></div>
         <div class="catalog-grid" id="inventoryBody"></div>
@@ -715,9 +716,15 @@
             <option value="Dress">Dress</option>
             <option value="OCP">OCP</option>
             <option value="PT">PT</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fGender">Gender (optional)</label>
+          <select id="fGender">
+            <option value="">Auto from name</option>
             <option value="Male">Male</option>
             <option value="Female">Female</option>
-            <option value="Other">Other</option>
           </select>
         </div>
         <div class="field">
@@ -807,11 +814,108 @@
         name: "Shoes, Men's — 9D (1 EA)",
         location: "SHELF-A1",
         qty: 1,
-        type: "Male"
+        type: "Dress",
+        gender: "Male"
       }
     ];
 
+    // ---- Uniform type & gender ----
+    // type / gender are explicit overrides; "" means auto-detect (see itemTags).
+    const UNIFORM_TYPES = ["Dress", "OCP", "PT", "Other"];
+    const GENDERS = ["Male", "Female"];
+    // Inventory filter chips: OR within a group, AND between the two groups; an empty group does not restrict.
+    let inventoryFilters = { type: new Set(), gender: new Set() };
+
+    // Free-text uniform/category value -> type ("" when empty).
+    function normalizeTypeValue(value) {
+      const v = String(value ?? "").trim();
+      if (!v) return "";
+      if (/ocp/i.test(v)) return "OCP";
+      if (/\bpt\b|physical/i.test(v)) return "PT";
+      if (/blues?|dress|mess|service/i.test(v)) return "Dress";
+      return "Other";
+    }
+
+    // Free-text gender value -> "Male" / "Female" / "" (empty or unrecognised).
+    function normalizeGenderValue(value) {
+      const v = String(value ?? "").trim();
+      if (/^f(emale)?$|\b(female|women'?s?|ladies)\b/i.test(v)) return "Female";
+      if (/^m(ale)?$|\b(male|men'?s?)\b/i.test(v)) return "Male";
+      return "";
+    }
+
+    // Category value from the imported "Category" / "Uniform" column, kept in item.extra.
+    function categoryValue(item) {
+      const hit = Object.entries(item.extra || {}).find(([k]) => /^(category|uniform|uniformtype)$/.test(csvHeaderKey(k)));
+      return hit ? String(hit[1] ?? "") : "";
+    }
+
+    function autoType(item) {
+      const cat = categoryValue(item);
+      if (/ocp/i.test(cat)) return "OCP";
+      if (/\bpt\b|physical/i.test(cat)) return "PT";
+      if (/blues?|dress|mess|service/i.test(cat)) return "Dress";
+      const name = String(item.name || "");
+      if (/\bocp\b/i.test(name)) return "OCP";
+      if (/\b(pt|100 club)\b/i.test(name)) return "PT";
+      if (/dress|blues?|necktie|\btie\b|flight cap|oxford|service/i.test(name)) return "Dress";
+      return "Other";
+    }
+
+    function autoGender(item) {
+      const text = `${item.name || ""} ${item.size || ""}`;
+      if (/\b(female|women'?s?|ladies)\b/i.test(text)) return "Female";
+      if (/\b(male|men'?s?)\b/i.test(text)) return "Male";
+      return "";
+    }
+
+    // Computed tags for display, search and filtering: explicit value first, otherwise auto-detected.
+    function itemTags(item) {
+      return {
+        type: UNIFORM_TYPES.includes(item.type) ? item.type : autoType(item),
+        gender: GENDERS.includes(item.gender) ? item.gender : autoGender(item)
+      };
+    }
+
+    // Older saves kept Male/Female in the type field; move them to gender.
+    function migrateLegacyItem(item) {
+      if (GENDERS.includes(item.type)) {
+        if (!GENDERS.includes(item.gender)) item.gender = item.type;
+        item.type = "";
+      } else if (item.type && !UNIFORM_TYPES.includes(item.type)) {
+        item.type = normalizeTypeValue(item.type);
+      }
+      if (item.gender && !GENDERS.includes(item.gender)) item.gender = normalizeGenderValue(item.gender);
+    }
+
+    function matchesInventoryFilters(item) {
+      const tags = itemTags(item);
+      if (inventoryFilters.type.size && !inventoryFilters.type.has(tags.type)) return false;
+      if (inventoryFilters.gender.size && !inventoryFilters.gender.has(tags.gender)) return false;
+      return true;
+    }
+
+    function syncInventoryFilterUi() {
+      document.querySelectorAll(".inv-filter[data-filter]").forEach((btn) => {
+        const f = btn.dataset.filter;
+        const on = inventoryFilters.type.has(f) || inventoryFilters.gender.has(f);
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      const anyActive = inventoryFilters.type.size + inventoryFilters.gender.size > 0;
+      document.getElementById("clearFiltersBtn").style.display = anyActive ? "" : "none";
+    }
+
+    function toggleInventoryFilter(value) {
+      const group = UNIFORM_TYPES.includes(value) ? "type" : GENDERS.includes(value) ? "gender" : "";
+      if (!group) return;
+      const set = inventoryFilters[group];
+      if (set.has(value)) set.delete(value); else set.add(value);
+      renderInventory();
+    }
+
     let items = loadJson(STORAGE_ITEMS, DEFAULT_ITEMS);
+    items.forEach(migrateLegacyItem);
     let logs = loadJson(STORAGE_LOGS, []);
     let cadets = loadJson(STORAGE_CADETS, []);
     let bins = loadJson(STORAGE_BINS, []);
@@ -1186,11 +1290,13 @@
 
     // Text the inventory search runs against (name, size, extra values, etc.)
     function itemSearchText(item) {
+      const tags = itemTags(item);
       return [
         item.barcode,
         ...(item.aliases || []),
         item.name,
-        item.type,
+        tags.type,
+        tags.gender,
         item.size || "",
         displayName(item),
         item.location || "",
@@ -1236,14 +1342,16 @@
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const host = document.getElementById("inventoryBody");
       const filtered = items
-        .filter((i) => !q || itemSearchText(i).includes(q))
+        .filter((i) => (!q || itemSearchText(i).includes(q)) && matchesInventoryFilters(i))
         .sort((a, b) =>
           String(a.name || "").localeCompare(String(b.name || ""), undefined, { numeric: true, sensitivity: "base" }) ||
           compareSizes(a.size, b.size) ||
           displayName(a).localeCompare(displayName(b), undefined, { numeric: true, sensitivity: "base" }));
       document.getElementById("itemCount").textContent = String(filtered.length);
+      syncInventoryFilterUi();
       host.innerHTML = filtered.length ? filtered.map((item) => {
         const inStock = Number(item.qty) > 0;
+        const tags = itemTags(item);
         const extraLines = Object.entries(item.extra || {})
           .map(([k, v]) => `<br>${escapeHtml(k)}: ${escapeHtml(v)}`)
           .join("");
@@ -1259,20 +1367,24 @@
           : "";
         return `
         <div class="catalog-card">
-          <span class="pill">${inStock ? "IN STOCK" : "OUT OF STOCK"}</span>
+          <div class="inv-tags">
+            <span class="pill">${inStock ? "IN STOCK" : "OUT OF STOCK"}</span>
+            <span class="pill">${escapeHtml(tags.type)}</span>
+            ${tags.gender ? `<span class="pill">${escapeHtml(tags.gender)}</span>` : ""}
+          </div>
           <h3>${escapeHtml(displayName(item))}</h3>
           <div class="inv-qty"><span class="inv-qty-num">${escapeHtml(item.qty)}</span><span class="inv-qty-label">available</span></div>
           ${ownedLine}
           <details class="inv-details">
             <summary>Details</summary>
-            <div class="meta">Barcode: ${escapeHtml(item.barcode)}<br>Aliases: ${escapeHtml((item.aliases || []).join(", ") || "—")}<br>Bin: ${escapeHtml(item.location || "Unassigned")}${extraLines}</div>
+            <div class="meta">Barcode: ${escapeHtml(item.barcode)}<br>Aliases: ${escapeHtml((item.aliases || []).join(", ") || "—")}<br>Location: ${escapeHtml(item.location || "Unassigned")}${extraLines}</div>
           </details>
           <div class="section-actions">
             <button class="btn secondary" type="button" data-action="edit-item" data-barcode="${escapeHtml(item.barcode)}">Edit</button>
             <button class="btn danger" type="button" data-action="delete-item" data-barcode="${escapeHtml(item.barcode)}">Delete</button>
           </div>
         </div>`;
-      }).join("") : '<div class="empty-state">No inventory items match your search.</div>';
+      }).join("") : '<div class="empty-state">No inventory items match your search or filters.</div>';
     }
 
     function renderHistory() {
@@ -1318,6 +1430,8 @@
       document.getElementById("fSize").value = item ? (item.size || "") : "";
       document.getElementById("fLocation").value = item ? (item.location || "") : "";
       document.getElementById("fQty").value = item ? item.qty : 1;
+      document.getElementById("fType").value = item && UNIFORM_TYPES.includes(item.type) ? item.type : "";
+      document.getElementById("fGender").value = item && GENDERS.includes(item.gender) ? item.gender : "";
       modal.classList.add("open");
       document.getElementById("fBarcode").focus();
     }
@@ -1758,12 +1872,13 @@
       items.forEach((i) => Object.keys(i.extra || {}).forEach((k) => {
         if (!extraKeys.includes(k)) extraKeys.push(k);
       }));
-      const header = ["barcode", "aliases", "name", "size", "location", "qty", ...extraKeys];
+      const header = ["barcode", "aliases", "name", "type", "gender", "size", "location", "qty", ...extraKeys];
       const rows = items.map((i) => [
         i.barcode,
         (i.aliases || []).join(";"),
         i.name,
-        i.type,
+        i.type || "",
+        i.gender || "",
         i.size || "",
         i.location || "",
         i.qty,
@@ -1822,7 +1937,9 @@
       size: ["size", "itemsize", "sizesavailable"],
       barcode: ["barcode", "upc", "sku", "nsn", "niin", "code", "itemid"],
       aliases: ["aliases", "alias", "altbarcodes"],
-      location: ["location", "bin", "shelf"]
+      location: ["location", "bin", "shelf"],
+      type: ["type", "category", "uniform", "uniformtype", "class"],
+      gender: ["gender", "sex"]
     };
 
     // Values in a size column that name a size table or say there is no size: kept in extra, never as item.size.
@@ -1839,12 +1956,19 @@
     // Quantity-like words that describe something else (unit of measure, price, value), never the count.
     const CSV_QTY_EXCLUDE = /unit|uom|price|cost|value/;
 
+    // Normalised headers meaning "available / on hand" (tier 1). The whole header must match, so
+    // "Availability", "Date Available" or "Qty Raw" never qualify. "Avalible" is a common misspelling.
+    const CSV_AVAILABLE_KEYS = new Set([
+      "available", "avalible", "avail", "onhand", "onhandqty", "instock", "qoh", "qtyinstock",
+      "qtyonhand", "qtyavailable", "quantityonhand", "quantityavailable"
+    ]);
+
     // Priority of a count-like header: 1 available / on hand, 2 qty / quantity, 3 count / stock / total / total owned.
-    // Returns 0 when the header is not a quantity at all. "Avalible" is accepted as a misspelling of "available".
+    // Returns 0 when the header is not a quantity at all. A "(raw)" note header is never a count.
     function csvCountTier(key) {
-      if (!key || /size/.test(key) || CSV_QTY_EXCLUDE.test(key)) return 0;
-      if (/avail|avalible|onhand|instock/.test(key)) return 1;
-      if (/^(qty|quantity|qoh)/.test(key)) return 2;
+      if (!key || /size/.test(key) || CSV_QTY_EXCLUDE.test(key) || /raw$/.test(key)) return 0;
+      if (CSV_AVAILABLE_KEYS.has(key)) return 1;
+      if (/^(qty|quantity)(owned|total|count|stock)?$/.test(key)) return 2;
       if (/^(count|stock|total|totalowned|inventory)$/.test(key)) return 3;
       return 0;
     }
@@ -1858,10 +1982,12 @@
       return undefined;
     }
 
-    // A header that is junk: blank, longer than 50 characters, or the spreadsheet's "Search Column" helper.
+    // A header that is junk: blank, longer than 50 characters, the spreadsheet's "Search Column" helper,
+    // or a "(raw)" note from a clamped quantity (written by export; dropped on re-import, never an extra).
     function csvIsJunkHeader(h) {
       const text = String(h ?? "").trim();
-      return !text || text.length > 50 || csvHeaderKey(text) === "searchcolumn";
+      if (!text || text.length > 50 || csvHeaderKey(text) === "searchcolumn") return true;
+      return /raw$/.test(csvHeaderKey(text)) || /\(raw\)\s*$/i.test(text);
     }
 
     // Writes the imported quantity into a bin that already exists (matched by name or barcode). Never creates a bin.
@@ -1915,6 +2041,10 @@
           const field = csvFieldFor(h, aliasToField);
           if (field === "qty") {
             if (idx !== colMap.qty) extraCols.push(idx);
+          } else if (field === "type" || field === "gender") {
+            // First matching column is the value; the original column also stays in extra (Details), except the exported core headers.
+            if (colMap[field] === undefined) colMap[field] = idx;
+            if (!/^(type|gender)$/.test(csvHeaderKey(h))) extraCols.push(idx);
           } else if (field && colMap[field] === undefined) {
             colMap[field] = idx;
           } else if (!field) {
@@ -1925,6 +2055,12 @@
         });
 
         const headerName = (idx) => String(header[idx] ?? "").trim();
+        // Columns that can carry content for a row without a name (ID and junk cells are not content).
+        const payloadCols = [...new Set([
+          ...extraCols,
+          ...["size", "location", "type", "gender"].map((f) => colMap[f]),
+          colMap.qty
+        ].filter((idx) => idx !== undefined))];
         const touched = new Set();
         let created = 0;
         let updated = 0;
@@ -1943,8 +2079,13 @@
           const name = get("name");
           const id = get("barcode");
           if (!name) {
-            // Padding rows (no name and no ID) are ignored silently; rows with an ID but no name are skipped.
-            if (id) skipped++;
+            // Padding rows (an ID at most, with blank, zero or placeholder cells) are ignored silently.
+            // A name-less row with real content (category, location, a non-zero count...) is skipped and reported.
+            const hasContent = payloadCols.some((idx) => {
+              const v = cell(idx);
+              return v !== "" && !/^[\s\-—–]*$/.test(v) && !/^[-+]?0+(\.0+)?$/.test(v);
+            });
+            if (hasContent) skipped++;
             return;
           }
 
@@ -1955,6 +2096,8 @@
             size = "";
           }
           const location = get("location");
+          const typeVal = normalizeTypeValue(get("type"));
+          const genderVal = normalizeGenderValue(get("gender"));
 
           // Quantity = what is on hand. Bad values become 0; negatives clamp to 0 and keep the raw number.
           let qty = 0;
@@ -1990,6 +2133,8 @@
             existing.qty += qty;
             existing.size = existing.size || size;
             existing.location = existing.location || location;
+            existing.type = existing.type || typeVal;
+            existing.gender = existing.gender || genderVal;
             existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
             existing.extra = { ...(existing.extra || {}), ...extra };
             updated++;
@@ -2000,6 +2145,9 @@
             existing.name = name;
             if (colMap.size !== undefined) existing.size = size;
             if (colMap.location !== undefined) existing.location = location;
+            // Category and gender from the file only fill an empty value, so edits made in the app survive a re-import.
+            if (!existing.type && typeVal) existing.type = typeVal;
+            if (!existing.gender && genderVal) existing.gender = genderVal;
             existing.qty = qty;
             existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
             existing.extra = { ...kept, ...extra };
@@ -2007,7 +2155,7 @@
             updated++;
             setBinStockFromImport(location, existing.barcode, existing.qty);
           } else {
-            const item = { barcode, aliases, name, size, location, qty, extra };
+            const item = { barcode, aliases, name, type: typeVal, gender: genderVal, size, location, qty, extra };
             items.push(item);
             touched.add(item);
             created++;
@@ -2261,6 +2409,13 @@
     });
 
     document.getElementById("searchInput").addEventListener("input", renderInventory);
+    document.querySelectorAll(".inv-filter[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => toggleInventoryFilter(btn.dataset.filter));
+    });
+    document.getElementById("clearFiltersBtn").addEventListener("click", () => {
+      inventoryFilters = { type: new Set(), gender: new Set() };
+      renderInventory();
+    });
     document.getElementById("addItemBtn").addEventListener("click", () => openModal());
     document.getElementById("cancelModalBtn").addEventListener("click", closeModal);
     document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
@@ -2324,10 +2479,12 @@
       const size = document.getElementById("fSize").value.trim();
       const location = document.getElementById("fLocation").value.trim();
       const qty = Math.max(0, parseInt(document.getElementById("fQty").value, 10) || 0);
+      const type = normalizeTypeValue(document.getElementById("fType").value);
+      const gender = normalizeGenderValue(document.getElementById("fGender").value);
 
       if (editingOriginalBarcode) {
         const idx = items.findIndex((i) => i.barcode === editingOriginalBarcode);
-        if (idx !== -1) items[idx] = { ...items[idx], barcode, aliases, name, size, location, qty };
+        if (idx !== -1) items[idx] = { ...items[idx], barcode, aliases, name, size, location, qty, type, gender };
         if (editingOriginalBarcode !== barcode) rekeyItemBarcode(editingOriginalBarcode, barcode);
       } else {
         const existing = findItemByCode(barcode);
@@ -2337,8 +2494,10 @@
           existing.size = size;
           existing.location = location;
           existing.qty = qty;
+          existing.type = type;
+          existing.gender = gender;
         } else {
-          items.push({ barcode, aliases, name,type, size, location, qty, extra: {} });
+          items.push({ barcode, aliases, name, type, gender, size, location, qty, extra: {} });
         }
       }
 
