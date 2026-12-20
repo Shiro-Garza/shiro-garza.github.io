@@ -355,6 +355,30 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
 - **Help text** above the log says lookups are not logged.
 - **Check status:** JavaScript syntax passes. Browser tests passed for lookup not logging, check-out/check-in logging with cadet and item fields, log filters by cadet, item, action, and operator, Clear all, export count, and console with no errors.
 
+### P. Follow-up improvement batch
+
+**User request:** Review the app, suggest the most valuable follow-up ideas, implement what works in the static app, and list what still needs the user.
+
+**Implemented in `index.html` (December 20, 2026):**
+
+- **Full backup and restore (Admin tab):** Download Backup saves one JSON file with items, bins, cadets, checked-out gear, the log, the archive, and portal accounts (password hashes included; keep it private). Restore Backup replaces all app data after a confirm, then reloads. A Last backup note shows the time, and Admin gets a reminder when no backup exists or the last one is over 7 days old. The time is stored under `barcodeOps_backup_v1`.
+- **Commissioning archive:** Commissioning (automatic sweep or Commission Now) now saves the cadet and their checked-out gear to `barcodeOps_archive_v1` before deleting active records. Entries show in the Admin tab (Commissioning Archive) with commission date, archived time, expiry date, and gear rows. Records expire 365 days after the commission date and are purged on load, every minute, and after a restore. If the archive write fails, the cadet is not removed.
+- **Stock check (Bins tab):** Lists items whose total differs from bin totals, bins holding barcodes no longer in inventory, and stock that is not in any bin. Fix buttons: Set item to bin total, Set bins to item total, Remove from bins. Every fix is logged. Item edits now keep bin counts in step (quantity difference and location moves). Delete Item is blocked while gear is checked out and removes the barcode from all bins. Shipment scans create a bin for the item location when it is missing.
+- **LRS commission guard:** LRS users can no longer commission a cadet by setting a past commission date in Edit Cadet or in a cadet CSV import. Only Admin can set a commission date on or before today. The automatic sweep still removes cadets when their date arrives.
+- **Who has an item and printable cadet gear list:** Inventory cards show Out to cadets: N and a Checked out to line in Details (cadet, quantity, issued/borrowed, due date). Cadet cards with gear have a Print Gear List button. The print sheet shows a Det 842 header, cadet info, item rows, total units, and signature lines.
+- **Log date range and real timestamps:** New log rows store `ts` (milliseconds). History filters now include From and To date inputs. Old rows fall back to parsing the printed time. Clear all resets the dates.
+- **Undo Last Scan:** After a shipment, check-out, or check-in scan, the Scanner shows the last change with an Undo Last Scan button. Undo restores items, bins, issued records, and the log to the state before that scan.
+- **Borrowed gear due dates and overdue list:** The Scanner has a Due (borrowed) date. Borrowed records show the due date on cadet cards and inventory holders. The Cadets tab shows an Overdue borrowed gear list and OVERDUE pills.
+- **Transfer between bins:** Bin detail has Move to another bin. It moves stock in one step, leaves the item total unchanged, and logs one TRANSFER row.
+- **Quantity per shipment scan:** SHIPMENT mode has Qty per scan (default 1). One scan adds that quantity to the item and its bin.
+- **Password change:** Every user has a Password button in the header to change their own password. Default accounts, users added by Admin, and users reset by Admin are asked to set their own password at next sign-in (`mustChangePassword`).
+- **Low-stock alerts:** The Item modal has a Low-stock alert field. Inventory cards show a LOW STOCK pill when available is at or below that number, and a Low stock (N) button filters to those items. `minQty` is included in inventory CSV export/import (aliases: minqty, min, reorder, reorderlevel, lowstock, lowstockalert, threshold, alertat).
+- **Offline app and home-screen icon:** Added `manifest.webmanifest`, `sw.js`, and `icon-180.png`, `icon-192.png`, `icon-512.png`. The service worker caches app files and library files, tries the network first, and falls back to cache. Added theme-color, manifest, and apple-touch-icon links.
+
+**Still not built (needs the user):** shared online database and real server-side login. Static GitHub Pages cannot run PHP/MySQL. The user needs to choose a host (for example Supabase or a PHP+MySQL web host) and provide the project URL and keys before this can be wired.
+
+**Check status:** JavaScript and service worker syntax pass. Browser tests passed for password change, low-stock pill/filter, shipment quantity with bin auto-create, undo for shipment and check-out, borrowed due date, overdue list, print sheet content, check-in, transfer, stock check and all three fixes, item edit bin sync, delete guards, admin archive and expiry purge, LRS commission guard in form and CSV import, date range filter, full backup file contents, restore through the file input, and offline reload through the service worker. Desktop and mobile layouts were checked with screenshots. Real camera scanning and a real iPhone print/install flow were not tested in this environment.
+
 ---
 
 ## 3. App Versions / Work Described During the Project

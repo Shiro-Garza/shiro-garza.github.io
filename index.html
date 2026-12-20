@@ -6,7 +6,10 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#071A33" />
   <title>Barcode Ops — Inventory &amp; Scanner</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -1263,6 +1266,25 @@
     .toast.out { opacity: 0; transform: translateY(6px); }
     @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
+    .pill.pill-low { background: #fff1d6; color: #8a4b12; }
+    .inv-out { font-size: 0.78rem; color: #8a4b12; margin: -0.2rem 0 0.4rem; }
+    .inv-filters input[type="date"] { width: 100%; }
+    #undoScanRow { align-items: center; background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.65rem; margin-bottom: 0.65rem; }
+    #undoScanRow .small-note { margin: 0; flex: 1 1 auto; }
+    #printSheet { display: none; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      body > *:not(#printSheet) { display: none !important; }
+      #printSheet { display: block !important; padding: 18px; color: #000; font-family: Arial, Helvetica, sans-serif; }
+      #printSheet h1 { font-size: 18px; margin-bottom: 2px; }
+      #printSheet .print-sub { font-size: 12px; color: #333; margin-bottom: 12px; }
+      #printSheet h2 { font-size: 15px; margin: 14px 0 6px; }
+      #printSheet table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      #printSheet th, #printSheet td { border: 1px solid #444; padding: 5px 6px; text-align: left; }
+      #printSheet .print-total { font-size: 12px; margin-top: 8px; }
+      #printSheet .print-sign { display: flex; gap: 28px; margin-top: 40px; font-size: 12px; }
+      #printSheet .print-sign div { flex: 1; border-top: 1px solid #000; padding-top: 4px; }
+    }
     @media (max-width: 899px) {
       .inv-filters { border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
     }
@@ -1326,7 +1348,7 @@
       </div>
       <div id="loginError" class="status-box err" style="display:none" role="alert"></div>
       <button class="btn" type="submit" style="width:100%;">Sign In</button>
-      <p class="login-hint">Default accounts: <strong>admin / admin123</strong> (Admin), <strong>lrs / lrs123</strong> (LRS), <strong>cadet / cadet123</strong> (Cadet). Change passwords in the Admin tab.</p>
+      <p class="login-hint">Default accounts: <strong>admin / admin123</strong> (Admin), <strong>lrs / lrs123</strong> (LRS), <strong>cadet / cadet123</strong> (Cadet). Use the Password button after sign-in to set your own password.</p>
     </form>
   </div>
   <div id="toastHost" class="toast-host" aria-live="polite" aria-atomic="true"></div>
@@ -1350,6 +1372,7 @@
     </nav>
     <div class="user-bar">
       <span id="userChip" class="user-chip"></span>
+      <button id="changePwBtn" class="btn secondary" type="button" title="Change my password">Password</button>
       <button id="logoutBtn" class="btn secondary" type="button">Sign Out</button>
     </div>
   </header>
@@ -1375,15 +1398,21 @@
             <option value="borrowed">Borrowed</option>
           </select>
           <input id="scanQtyInput" type="number" min="1" value="1" style="width:80px" aria-label="Quantity for check in or check out" />
+          <label class="small-note" style="margin:0; display:flex; align-items:center; gap:0.35rem; white-space:nowrap;">Due (borrowed)
+            <input id="scanDueInput" type="date" aria-label="Due date for borrowed gear" />
+          </label>
         </div>
         <p id="cadetScanHint" class="small-note" style="display:none;"></p>
         <div id="shipmentRefRow" class="row" style="display:none;">
           <input id="shipmentRef" class="grow" type="text" aria-label="Shipment reference" placeholder="Shipment / PO / packing slip reference (optional)" />
+          <label class="small-note" style="margin:0; display:flex; align-items:center; gap:0.35rem; white-space:nowrap;">Qty per scan
+            <input id="shipmentQtyInput" type="number" min="1" value="1" style="width:80px;" aria-label="Quantity added per shipment scan" />
+          </label>
         </div>
         <div id="shipmentActionsRow" class="row" style="display:none; align-items:center;">
           <button id="shipmentAddItemBtn" class="btn secondary" type="button">+ Add Shipment Item</button>
           <button id="shipmentAddBinBtn" class="btn secondary" type="button">+ Add Shipment Bin</button>
-          <span class="small-note">Scan a known item to add +1 to stock and its bin. Scan a new barcode to add a new item. Use the buttons for the first setup or a new shipment.</span>
+          <span class="small-note">Scan a known item to add the "Qty per scan" amount to stock and its bin. Scan a new barcode to add a new item. Use the buttons for the first setup or a new shipment.</span>
         </div>
 
         <div class="row">
@@ -1402,6 +1431,11 @@
 
         <div id="scanStatus" class="status-box">
           Ready. Tap <strong>Start Camera</strong> or scan with a USB HID scanner / manual entry below.
+        </div>
+
+        <div id="undoScanRow" class="row" style="display:none;">
+          <span id="undoScanLabel" class="small-note"></span>
+          <button id="undoScanBtn" class="btn secondary" type="button">Undo Last Scan</button>
         </div>
 
         <form id="manualForm" class="row">
@@ -1436,6 +1470,7 @@
         <div class="row">
           <input id="searchInput" class="grow" type="search" aria-label="Filter inventory" placeholder="Search by barcode, name, size, location, or details..." />
           <button id="clearSearchBtn" class="btn secondary" type="button" style="display:none;">Clear</button>
+          <button id="lowStockBtn" class="btn secondary" type="button" aria-pressed="false" title="Show only items at or below their low-stock level">Low stock (<span id="lowStockCount">0</span>)</button>
         </div>
         <div class="inv-filter-bar">
           <button id="filterToggleBtn" class="btn secondary inv-filter-toggle" type="button" aria-expanded="false" aria-controls="inventoryFilterPanel">
@@ -1554,6 +1589,7 @@
         </h2>
         <p class="small-note">Import a CSV with name, AS level and commission date. AS levels advance automatically every school year (Aug 1). Cadets are removed, with their issued uniform items, once their commission date arrives.</p>
         <div id="cadetStatus" class="status-box" style="display:none"></div>
+        <div id="overdueSummary" class="status-box err" style="display:none"></div>
         <div class="row">
           <input id="cadetSearch" class="grow" type="search" aria-label="Search cadets" placeholder="Search cadets by name, ID, or AS level..." />
         </div>
@@ -1601,6 +1637,12 @@
         <div id="binList" class="catalog-grid"></div>
         <div id="binDetail"></div>
       </div>
+      <div class="card" style="margin-top:16px;">
+        <h2><span>Check Stock</span><span class="section-actions"><button id="stockCheckBtn" class="btn secondary" type="button">Run Check</button></span></h2>
+        <p class="small-note">Compares each item total with the totals in its bins. Shows stock that is not in any bin and barcodes in bins that are no longer in inventory. Every fix is logged.</p>
+        <div id="stockCheckStatus" class="status-box" style="display:none"></div>
+        <div id="stockCheckResults"></div>
+      </div>
     </section>
 
     <!-- HISTORY TAB -->
@@ -1613,7 +1655,7 @@
             <button id="clearHistoryBtn" class="btn secondary" type="button">Clear Log</button>
           </span>
         </h2>
-        <p class="small-note">Shows check-ins, check-outs, and shipments only. Lookups are not logged.</p>
+        <p class="small-note">Shows check-ins, check-outs, shipments, and stock actions. Lookups are not logged.</p>
         <div class="row">
           <input id="historySearch" class="grow" type="search" aria-label="Search movement log" placeholder="Search by item, code, cadet, operator, action, or note..." />
           <span id="historyCount" class="small-note" style="align-self:center;margin:0;"></span>
@@ -1630,6 +1672,17 @@
               <button id="historyClearFiltersBtn" class="filter-clear-link" type="button" style="display:none;">Clear all</button>
               <button id="historyFilterCloseBtn" class="inv-filter-close" type="button" aria-label="Close filters">×</button>
             </div>
+            <details class="inv-filter-section" open>
+              <summary>Date range</summary>
+              <div class="field" style="margin-bottom:0.5rem;">
+                <label for="historyDateFrom">From</label>
+                <input id="historyDateFrom" type="date" />
+              </div>
+              <div class="field" style="margin-bottom:0.4rem;">
+                <label for="historyDateTo">To</label>
+                <input id="historyDateTo" type="date" />
+              </div>
+            </details>
             <details class="inv-filter-section" open>
               <summary>Action</summary>
               <div id="historyActionFilters" class="inv-filter-group" role="group" aria-label="Action filters"></div>
@@ -1699,6 +1752,26 @@
             <tbody id="usersBody"></tbody>
           </table>
         </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h2><span>Backup &amp; Restore</span></h2>
+        <p class="small-note">Download one file with all app data: inventory, bins, cadets, checked-out gear, the log, the archive, and portal accounts. Keep the file private because it holds account password hashes. Restore replaces all current data on this device.</p>
+        <div id="backupStatus" class="status-box" style="display:none"></div>
+        <div class="row" style="align-items:center;">
+          <button id="backupBtn" class="btn" type="button">Download Backup</button>
+          <label class="btn secondary" style="cursor:pointer; position:relative;" tabindex="0" role="button">
+            Restore Backup
+            <input id="restoreInput" class="visually-hidden" type="file" accept=".json,application/json" aria-label="Restore backup file" />
+          </label>
+          <span id="lastBackupNote" class="small-note" style="margin:0;"></span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h2><span>Commissioning Archive (<span id="archiveCount">0</span>)</span></h2>
+        <p class="small-note">Commissioned cadets and their checked-out gear are kept here for 365 days after the commission date. Expired records are removed automatically. Only Admin can see this list.</p>
+        <div id="archiveList"></div>
       </div>
     </section>
 
@@ -1812,6 +1885,10 @@
           <label for="fQty">Quantity</label>
           <input id="fQty" type="number" min="0" value="1" required />
         </div>
+        <div class="field">
+          <label for="fMinQty">Low-stock alert (optional)</label>
+          <input id="fMinQty" type="number" min="0" placeholder="Show LOW STOCK when available is at or below this number" />
+        </div>
         <div class="row" style="justify-content:flex-end; margin-top:1rem; margin-bottom:0;">
           <button id="cancelModalBtn" class="btn secondary" type="button">Cancel</button>
           <button class="btn" type="submit">Save Item</button>
@@ -1885,6 +1962,40 @@
       </form>
     </div>
   </div>
+
+  <!-- CHANGE PASSWORD MODAL -->
+  <div id="pwModal" class="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pwModalTitle">
+      <div class="modal-head">
+        <h3 id="pwModalTitle">Change My Password</h3>
+        <button type="button" class="modal-x" id="pwModalClose" aria-label="Close password dialog">×</button>
+      </div>
+      <form id="pwForm">
+        <p id="pwModalNote" class="small-note" style="display:none;"></p>
+        <div class="field">
+          <label for="pwCurrent">Current password</label>
+          <input id="pwCurrent" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="field">
+          <label for="pwNew">New password (at least 4 characters)</label>
+          <input id="pwNew" type="password" autocomplete="new-password" minlength="4" required />
+        </div>
+        <div class="field">
+          <label for="pwConfirm">Confirm new password</label>
+          <input id="pwConfirm" type="password" autocomplete="new-password" minlength="4" required />
+        </div>
+        <div id="pwError" class="status-box err" style="display:none;" role="alert"></div>
+        <div class="modal-actions">
+          <button id="cancelPwBtn" class="btn secondary" type="button">Cancel</button>
+          <button class="btn" type="submit">Save Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PRINT SHEET: filled by Print Gear List, shown only when printing -->
+  <div id="printSheet"></div>
+
   <script>
     const STORAGE_ITEMS = "barcodeOps_items_v3";
     const STORAGE_LOGS = "barcodeOps_logs_v2";
@@ -1894,6 +2005,7 @@
     const STORAGE_ISSUED = "barcodeOps_issued_v1";
     const STORAGE_USERS = "barcodeOps_users_v1";
     const STORAGE_SESSION = "barcodeOps_session_v1";
+    const STORAGE_BACKUP = "barcodeOps_backup_v1";
 
     // Permissions are checked in the UI and again in every action function.
     const ROLE_DEFS = {
@@ -2036,7 +2148,7 @@
       return [];
     }
     // Inventory filter chips: OR within a group, AND between the groups; an empty group does not restrict.
-    let inventoryFilters = { type: new Set(), gender: new Set(), item: new Set(), size: emptySizeState() };
+    let inventoryFilters = { type: new Set(), gender: new Set(), item: new Set(), size: emptySizeState(), lowOnly: false };
     let cadetFilters = { level: new Set() };
 
     // Free-text uniform/category value -> type ("" when empty).
@@ -2256,8 +2368,16 @@
       return { lo, hi, keys };
     }
 
+    // True when the item has a low-stock level and its available count is at or below it.
+    function isLowStock(item) {
+      if (!item || item.minQty === null || item.minQty === undefined || item.minQty === "") return false;
+      const min = Number(item.minQty);
+      return Number.isFinite(min) && (Number(item.qty) || 0) <= min;
+    }
+
     function matchesInventoryFilters(item, sizeDims) {
       const tags = itemTags(item);
+      if (inventoryFilters.lowOnly && !isLowStock(item)) return false;
       if (inventoryFilters.type.size && !inventoryFilters.type.has(tags.type)) return false;
       if (inventoryFilters.gender.size && !inventoryFilters.gender.has(tags.gender)) return false;
       if (inventoryFilters.item.size && ![...tags.categories].some((c) => inventoryFilters.item.has(c))) return false;
@@ -2332,12 +2452,16 @@
             : (n < 2 ? list[0][1] : "All");
         }
       });
-      const count = inventoryFilters.type.size + inventoryFilters.gender.size + inventoryFilters.item.size + activeSizeCount;
+      const count = inventoryFilters.type.size + inventoryFilters.gender.size + inventoryFilters.item.size + activeSizeCount + (inventoryFilters.lowOnly ? 1 : 0);
       const anyActive = count > 0;
       const badge = document.getElementById("activeFilterCount");
       badge.textContent = String(count);
       badge.hidden = !anyActive;
       document.getElementById("clearFiltersBtn").style.display = anyActive ? "" : "none";
+      const lowBtn = document.getElementById("lowStockBtn");
+      if (lowBtn) lowBtn.setAttribute("aria-pressed", inventoryFilters.lowOnly ? "true" : "false");
+      const lowCount = document.getElementById("lowStockCount");
+      if (lowCount) lowCount.textContent = String(items.filter(isLowStock).length);
     }
 
     function applySizeRange(dimKey, which) {
@@ -2373,6 +2497,8 @@
     let cadets = loadJson(STORAGE_CADETS, []);
     let bins = loadJson(STORAGE_BINS, []);
     let issued = loadJson(STORAGE_ISSUED, []);
+    let archive = loadJson(STORAGE_ARCHIVE, []);
+    let lastUndo = null;
     let activeBinId = null;
     let scanMode = "LOOKUP";
     let editingOriginalBarcode = null;
@@ -2420,6 +2546,7 @@
       write(STORAGE_CADETS, cadets);
       write(STORAGE_BINS, bins);
       write(STORAGE_ISSUED, issued);
+      write(STORAGE_ARCHIVE, archive);
       itemSearchCache = new WeakMap();
       sizeDimsCache = null;
       if (failed) {
@@ -2505,7 +2632,7 @@
         Object.keys(renderState).forEach((key) => { renderState[key] = false; });
         if (run.inventory) renderInventory();
         if (run.history) renderHistory();
-        if (run.cadets) renderCadets();
+        if (run.cadets) { renderCadets(); renderArchive(); }
         if (run.bins) { renderBins(); if (activeBinId) renderBinDetail(); }
         if (run.users) renderUsers();
       });
@@ -2811,6 +2938,53 @@
       return bins.find((b) => (Number((b.contents || {})[item.barcode]) || 0) > 0) || locationBin || null;
     }
 
+    // Keeps bin counts in step when an item is edited: moves stock to a new location bin
+    // and applies the quantity difference to the bins that hold the item.
+    function syncItemBinsAfterEdit(item, oldQty, oldLocation) {
+      const code = item.barcode;
+      const oldLoc = String(oldLocation || "").trim().toLowerCase();
+      const newLoc = String(item.location || "").trim().toLowerCase();
+      const targetBin = findBinByLocation(item.location);
+      const held = bins.filter((b) => (Number((b.contents || {})[code]) || 0) > 0);
+      if (!held.length) {
+        // Stock is not in a bin yet. If the location names a bin, place the full quantity there.
+        if (targetBin && Number(item.qty) > 0 && !(Number((targetBin.contents || {})[code]) > 0)) {
+          targetBin.contents = targetBin.contents || {};
+          targetBin.contents[code] = Number(item.qty) || 0;
+        }
+        return;
+      }
+      if (oldLoc !== newLoc && targetBin) {
+        let moved = 0;
+        held.forEach((b) => {
+          if (b === targetBin) return;
+          moved += Number(b.contents[code]) || 0;
+          delete b.contents[code];
+        });
+        if (moved) targetBin.contents[code] = (Number(targetBin.contents[code]) || 0) + moved;
+      }
+      const delta = (Number(item.qty) || 0) - (Number(oldQty) || 0);
+      if (!delta) return;
+      const order = bins.filter((b) => (Number((b.contents || {})[code]) || 0) > 0);
+      order.sort((a, b) => (b === targetBin) - (a === targetBin) || (Number(b.contents[code]) || 0) - (Number(a.contents[code]) || 0));
+      if (delta > 0) {
+        const dest = order[0] || targetBin;
+        if (dest) {
+          dest.contents = dest.contents || {};
+          dest.contents[code] = (Number(dest.contents[code]) || 0) + delta;
+        }
+        return;
+      }
+      let need = -delta;
+      for (const b of order) {
+        if (need <= 0) break;
+        const cur = Number(b.contents[code]) || 0;
+        const take = Math.min(cur, need);
+        b.contents[code] = cur - take;
+        need -= take;
+      }
+    }
+
     function findOrCreateBinForShipment(location) {
       const existing = findBinByLocation(location);
       if (existing) return { bin: existing, created: false };
@@ -2871,17 +3045,26 @@
 
       if (scanMode === "SHIPMENT") {
         const ref = (document.getElementById("shipmentRef")?.value || "").trim();
-        const assignedBin = findBinByLocation(item.location);
-        item.qty += 1;
+        const shipQty = Math.max(1, parseInt(document.getElementById("shipmentQtyInput")?.value, 10) || 1);
+        let assignedBin = findBinByLocation(item.location);
+        let createdBin = false;
+        if (!assignedBin && String(item.location || "").trim()) {
+          const found = findOrCreateBinForShipment(item.location);
+          assignedBin = found.bin;
+          createdBin = found.created;
+        }
+        captureUndo(`Shipment +${shipQty} ${displayName(item)}`);
+        item.qty += shipQty;
         if (assignedBin) {
           assignedBin.contents = assignedBin.contents || {};
-          assignedBin.contents[item.barcode] = (Number(assignedBin.contents[item.barcode]) || 0) + 1;
+          assignedBin.contents[item.barcode] = (Number(assignedBin.contents[item.barcode]) || 0) + shipQty;
           binName = assignedBin.name;
         } else {
           binName = item.location || "no bin";
         }
-        addLog("SHIPMENT IN", code, displayName(item), "+1", `Ref: ${ref || "—"} · Bin: ${binName}; received by ${svc}`);
-        setStatus(`<strong>+1 SHIPMENT IN:</strong> ${escapeHtml(displayName(item))} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong> · Bin: ${escapeHtml(binName)}${ref ? ` · Ref: ${escapeHtml(ref)}` : ""}`, "ok");
+        addLog("SHIPMENT IN", code, displayName(item), `+${shipQty}`, `Ref: ${ref || "—"} · Bin: ${binName}; received by ${svc}`);
+        if (createdBin && assignedBin) addLog("SHIPMENT BIN", assignedBin.barcode, assignedBin.name, "Added", `New bin from shipment${ref ? ` · Ref: ${ref}` : ""}; added by ${svc}`);
+        setStatus(`<strong>+${shipQty} SHIPMENT IN:</strong> ${escapeHtml(displayName(item))} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong> · Bin: ${escapeHtml(binName)}${createdBin ? " (new bin)" : ""}${ref ? ` · Ref: ${escapeHtml(ref)}` : ""}`, "ok");
       } else if (scanMode === "OUT" || scanMode === "IN") {
         const cadetId = document.getElementById("scanCadetSelect")?.value || "";
         const c = cadets.find((x) => x.id === cadetId);
@@ -2898,11 +3081,17 @@
             const inBin = Number((sourceBin.contents || {})[item.barcode]) || 0;
             if (inBin < qty) { setStatus(`<strong>Not enough stock</strong> in bin ${escapeHtml(sourceBin.name)} for ${escapeHtml(displayName(item))}.`, "err"); return; }
             if (Number(item.qty) < qty) { setStatus(`<strong>Not enough stock</strong> of ${escapeHtml(displayName(item))}.`, "err"); return; }
+          } else if (Number(item.qty) < qty) {
+            setStatus(`<strong>Not enough stock</strong> of ${escapeHtml(displayName(item))}.`, "err"); return;
+          }
+          const dueDate = kind === "borrowed" ? (document.getElementById("scanDueInput")?.value || "") : "";
+          captureUndo(`Check out ${displayName(item)} × ${qty} to ${c.name}`);
+          if (sourceBin) {
+            const inBin = Number((sourceBin.contents || {})[item.barcode]) || 0;
             sourceBin.contents[item.barcode] = inBin - qty;
             item.qty -= qty;
             binName = sourceBin.name;
           } else {
-            if (Number(item.qty) < qty) { setStatus(`<strong>Not enough stock</strong> of ${escapeHtml(displayName(item))}.`, "err"); return; }
             item.qty -= qty;
             binName = item.location || "no bin";
           }
@@ -2913,12 +3102,13 @@
             itemName: displayName(item),
             qty,
             kind,
+            dueDate,
             issuedAt: new Date().toISOString(),
             operator: svc,
             binId: sourceBin ? sourceBin.id : null
           });
-          addLog(kind === "borrowed" ? "BORROW" : "ISSUE", item.barcode, `${displayName(item)} → ${c.name}`, `-${qty}`, `Check out (${kind}) to ${c.name} from bin ${binName}; serviced by ${svc}; qty ${qty}`, c.name);
-          setStatus(`<strong>CHECK OUT (${kind.toUpperCase()}):</strong> ${escapeHtml(displayName(item))} × ${qty} → ${escapeHtml(c.name)} · Bin: ${escapeHtml(binName)} · Serviced by: ${escapeHtml(svc)}`, "ok");
+          addLog(kind === "borrowed" ? "BORROW" : "ISSUE", item.barcode, `${displayName(item)} → ${c.name}`, `-${qty}`, `Check out (${kind}) to ${c.name} from bin ${binName}${dueDate ? `; due ${dueDate}` : ""}; serviced by ${svc}; qty ${qty}`, c.name);
+          setStatus(`<strong>CHECK OUT (${kind.toUpperCase()}):</strong> ${escapeHtml(displayName(item))} × ${qty} → ${escapeHtml(c.name)} · Bin: ${escapeHtml(binName)}${dueDate ? ` · Due: ${escapeHtml(dueDate)}` : ""} · Serviced by: ${escapeHtml(svc)}`, "ok");
         } else {
           const matches = issued.filter((x) => x.cadetId === c.id && normalizeCode(x.barcode) === normalizeCode(item.barcode));
           if (!matches.length) {
@@ -2931,6 +3121,7 @@
             return;
           }
           const recordKind = record.kind === "borrowed" ? "borrowed" : "issued";
+          captureUndo(`Check in ${displayName(item)} × ${qty} from ${c.name}`);
           const destBin = (record.binId ? bins.find((b) => b.id === record.binId) : null) || findBinByLocation(item.location);
           if (destBin) {
             destBin.contents = destBin.contents || {};
@@ -2957,11 +3148,43 @@
       scheduleRender();
     }
 
+    // Saves a copy of stock, bins, cadet gear, and the log so the last scanner movement can be undone.
+    function captureUndo(label) {
+      lastUndo = { label, snapshot: JSON.stringify({ items, logs, bins, issued }) };
+      updateUndoUi();
+    }
+
+    function updateUndoUi() {
+      const row = document.getElementById("undoScanRow");
+      if (!row) return;
+      row.style.display = lastUndo ? "" : "none";
+      const label = document.getElementById("undoScanLabel");
+      if (label) label.textContent = lastUndo ? `Last scan: ${lastUndo.label}` : "";
+    }
+
+    window.undoLastScan = () => {
+      if (!lastUndo) return;
+      let snap;
+      try { snap = JSON.parse(lastUndo.snapshot); } catch (error) { lastUndo = null; updateUndoUi(); return; }
+      if (!snap || !Array.isArray(snap.items) || !Array.isArray(snap.logs) || !Array.isArray(snap.bins) || !Array.isArray(snap.issued)) return;
+      items = snap.items;
+      logs = snap.logs;
+      bins = snap.bins;
+      issued = snap.issued;
+      const label = lastUndo.label;
+      lastUndo = null;
+      updateUndoUi();
+      saveExtended();
+      setStatus(`<strong>Undone:</strong> ${escapeHtml(label)}. Stock, cadet gear, and the log are back as before.`, "ok");
+      showToast("Undid the last scan.");
+    };
+
     function addLog(action, code, name, delta, notes = "", cadet = "") {
       if (action === "LOOKUP") return;
       // Movement rows read "Item → Cadet" or "Item ← Cadet"; split that into item and cadet fields.
       const arrow = String(name || "").match(/^(.+?)\s+[→←]\s+(.+)$/);
       logs.unshift({
+        ts: Date.now(),
         time: new Date().toLocaleString(),
         action,
         code,
@@ -3056,8 +3279,27 @@
           displayName(a).localeCompare(displayName(b), undefined, { numeric: true, sensitivity: "base" }));
       document.getElementById("itemCount").textContent = String(filtered.length);
       syncInventoryFilterUi(sizeDims);
+      const outMap = new Map();
+      issued.forEach((x) => {
+        const key = normalizeCode(x.barcode);
+        const entry = outMap.get(key) || { qty: 0, list: [] };
+        entry.qty += Number(x.qty) || 0;
+        entry.list.push(x);
+        outMap.set(key, entry);
+      });
       host.innerHTML = filtered.length ? filtered.map((item) => {
         const inStock = Number(item.qty) > 0;
+        const lowStock = isLowStock(item);
+        const outInfo = outMap.get(normalizeCode(item.barcode));
+        const outQty = outInfo ? outInfo.qty : 0;
+        const minQty = item.minQty === null || item.minQty === undefined || item.minQty === "" ? null : Number(item.minQty);
+        const minText = minQty !== null && Number.isFinite(minQty) ? escapeHtml(minQty) : "";
+        const holders = outInfo && outInfo.list.length
+          ? outInfo.list.map((x) => {
+            const kindWord = x.kind === "borrowed" ? "borrowed" : "issued";
+            return `${escapeHtml(x.cadetName || "Cadet")} × ${escapeHtml(x.qty)} (${kindWord}${x.dueDate ? `, due ${escapeHtml(x.dueDate)}` : ""})`;
+          }).join("; ")
+          : "";
         const tags = itemTags(item);
         const extraLines = Object.entries(item.extra || {})
           .map(([k, v]) => `<br>${escapeHtml(k)}: ${escapeHtml(v)}`)
@@ -3075,17 +3317,19 @@
         return `
         <div class="catalog-card">
           <div class="inv-tags">
-            <span class="pill ${inStock ? "pill-in" : "pill-out"}">${inStock ? "IN STOCK" : "OUT OF STOCK"}</span>
+            <span class="pill ${inStock ? (lowStock ? "pill-low" : "pill-in") : "pill-out"}">${inStock ? (lowStock ? "LOW STOCK" : "IN STOCK") : "OUT OF STOCK"}</span>
             <span class="pill">${escapeHtml(tags.type)}</span>
             ${tags.itemType ? `<span class="pill">${escapeHtml(tags.itemType)}</span>` : ""}
             ${tags.gender ? `<span class="pill">${escapeHtml(tags.gender)}</span>` : ""}
           </div>
           <h3>${escapeHtml(displayName(item))}</h3>
           <div class="inv-qty"><span class="inv-qty-num">${escapeHtml(item.qty)}</span><span class="inv-qty-label">available</span></div>
+          ${outQty > 0 ? `<div class="inv-out">Out to cadets: <strong>${escapeHtml(outQty)}</strong></div>` : ""}
+          ${lowStock && minText ? `<div class="inv-owned">Low-stock alert at ${minText} or less</div>` : ""}
           ${ownedLine}
           <details class="inv-details">
             <summary>Details</summary>
-            <div class="meta">Barcode: ${escapeHtml(item.barcode)}<br>Aliases: ${escapeHtml((item.aliases || []).join(", ") || "—")}<br>Location: ${escapeHtml(item.location || "Unassigned")}${extraLines}</div>
+            <div class="meta">Barcode: ${escapeHtml(item.barcode)}<br>Aliases: ${escapeHtml((item.aliases || []).join(", ") || "—")}<br>Location: ${escapeHtml(item.location || "Unassigned")}${minText ? `<br>Low-stock alert: at or below ${minText}` : ""}${holders ? `<br><strong>Checked out to:</strong> ${holders}` : ""}${extraLines}</div>
           </details>
           ${can("manageItems") || can("deleteItems") ? `<div class="section-actions">
             ${can("manageItems") ? `<button class="btn secondary" type="button" data-action="edit-item" data-barcode="${escapeHtml(item.barcode)}">Edit</button>` : ""}
@@ -3097,7 +3341,15 @@
 
     // ---- Movement log filters ----
     // Log rows carry action, cadet, item, and operator fields. Older rows store the cadet only in the name or notes.
-    let historyFilters = { action: new Set(), cadet: new Set(), item: new Set(), operator: new Set() };
+    let historyFilters = { action: new Set(), cadet: new Set(), item: new Set(), operator: new Set(), dateFrom: "", dateTo: "" };
+
+    // Real time of a log row. New rows store ts (milliseconds). Older rows fall back to the printed time.
+    function logTimestampMs(l) {
+      const t = Number(l?.ts);
+      if (Number.isFinite(t) && t > 0) return t;
+      const parsed = Date.parse(l?.time || "");
+      return Number.isFinite(parsed) ? parsed : NaN;
+    }
 
     function logItemName(l) {
       if (l.item) return String(l.item);
@@ -3128,7 +3380,7 @@
         if (it) items.add(it);
         operators.add(logOperator(l));
       });
-      const actionOrder = ["RETURN", "ISSUE", "BORROW", "SHIPMENT IN", "BIN IN", "BIN OUT", "SHIPMENT BIN", "ADD ITEM", "EDIT ITEM", "DELETE ITEM", "ADD BIN", "DELETE BIN", "COMMISSION", "CLEAR LOG"];
+      const actionOrder = ["RETURN", "ISSUE", "BORROW", "SHIPMENT IN", "BIN IN", "BIN OUT", "TRANSFER", "SHIPMENT BIN", "ADD ITEM", "EDIT ITEM", "DELETE ITEM", "ADD BIN", "DELETE BIN", "COMMISSION", "CLEAR LOG"];
       const rank = (a) => { const i = actionOrder.indexOf(a); return i === -1 ? actionOrder.length : i; };
       const byText = (a, b) => String(a).localeCompare(String(b), undefined, { sensitivity: "base" });
       return {
@@ -3154,7 +3406,7 @@
     }
 
     function syncHistoryFilterUi() {
-      const count = Object.values(historyFilters).reduce((n, set) => n + set.size, 0);
+      const count = ["action", "cadet", "item", "operator"].reduce((n, key) => n + historyFilters[key].size, 0) + (historyFilters.dateFrom || historyFilters.dateTo ? 1 : 0);
       const badge = document.getElementById("historyActiveFilterCount");
       if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
       const clearBtn = document.getElementById("historyClearFiltersBtn");
@@ -3163,11 +3415,19 @@
 
     function historyRows() {
       const query = (document.getElementById("historySearch")?.value || "").trim().toLowerCase();
+      const fromMs = historyFilters.dateFrom ? new Date(historyFilters.dateFrom + "T00:00:00").getTime() : null;
+      const toMs = historyFilters.dateTo ? new Date(historyFilters.dateTo + "T23:59:59.999").getTime() : null;
       return logs.filter((l) => {
         if (historyFilters.action.size && !historyFilters.action.has(l.action)) return false;
         if (historyFilters.cadet.size && !historyFilters.cadet.has(logCadetName(l))) return false;
         if (historyFilters.item.size && !historyFilters.item.has(logItemName(l))) return false;
         if (historyFilters.operator.size && !historyFilters.operator.has(logOperator(l))) return false;
+        if (fromMs !== null || toMs !== null) {
+          const t = logTimestampMs(l);
+          if (!Number.isFinite(t)) return false;
+          if (fromMs !== null && t < fromMs) return false;
+          if (toMs !== null && t > toMs) return false;
+        }
         if (!query) return true;
         return [l.time, l.action, l.code, l.name, l.delta, l.operator, l.role, l.notes].join(" ").toLowerCase().includes(query);
       });
@@ -3241,6 +3501,7 @@
       document.getElementById("fSize").value = item ? (item.size || "") : "";
       document.getElementById("fLocation").value = item ? (item.location || "") : "";
       document.getElementById("fQty").value = item ? item.qty : 1;
+      document.getElementById("fMinQty").value = item && item.minQty !== null && item.minQty !== undefined && item.minQty !== "" ? item.minQty : "";
       document.getElementById("fType").value = item && UNIFORM_TYPES.includes(item.type) ? item.type : "";
       document.getElementById("fItemType").value = item && ITEM_TYPES.includes(item.itemType) ? item.itemType : "";
       document.getElementById("fGender").value = item && GENDERS.includes(item.gender) ? item.gender : "";
@@ -3278,12 +3539,17 @@
 
     window.deleteItem = function (barcode) {
       if (!can("deleteItems")) { alert("Only an Admin can delete items."); return; }
-      if (!confirm(`Delete ${barcode}?`)) return;
+      const outTo = issued.filter((x) => normalizeCode(x.barcode) === normalizeCode(barcode) && (Number(x.qty) || 0) > 0);
+      if (outTo.length) {
+        alert(`This item is still checked out to ${outTo.map((x) => x.cadetName || "a cadet").join(", ")}. Check it in before you delete it.`);
+        return;
+      }
+      if (!confirm(`Delete ${barcode}? It will also be removed from every bin.`)) return;
       const removed = items.find((i) => i.barcode === barcode);
       items = items.filter((i) => i.barcode !== barcode);
+      bins.forEach((b) => { if (b.contents && Object.prototype.hasOwnProperty.call(b.contents, barcode)) delete b.contents[barcode]; });
       addLog("DELETE ITEM", barcode, removed ? displayName(removed) : barcode, "Deleted");
-      saveData();
-      scheduleRender({ inventory: true, history: true });
+      saveExtended();
       showToast(`Deleted item ${escapeHtml(removed ? displayName(removed) : barcode)}.`);
     };
 
@@ -3354,15 +3620,34 @@
       });
       const isFiltered = cadetFilters.level.size > 0 || !!cadetQuery;
       document.getElementById("cadetCount").textContent = isFiltered ? `${filtered.length} of ${cadets.length}` : String(filtered.length);
+      const today = localIsoDate(now);
+      const overdue = [];
+      issued.forEach((x) => {
+        if (x.kind === "borrowed" && x.dueDate && x.dueDate < today && (Number(x.qty) || 0) > 0) {
+          const holder = cadets.find((c) => c.id === x.cadetId);
+          overdue.push({ cadetName: holder ? holder.name : (x.cadetName || "Unknown cadet"), itemName: x.itemName || x.barcode, qty: x.qty, dueDate: x.dueDate });
+        }
+      });
+      const overdueEl = document.getElementById("overdueSummary");
+      if (overdueEl) {
+        overdueEl.style.display = overdue.length ? "block" : "none";
+        overdueEl.innerHTML = overdue.length
+          ? `<strong>Overdue borrowed gear (${overdue.length}):</strong> ${overdue.map((o) => `${escapeHtml(o.cadetName)} — ${escapeHtml(o.itemName)} × ${escapeHtml(o.qty)} (due ${escapeHtml(o.dueDate)})`).join("; ")}`
+          : "";
+      }
       host.innerHTML = filtered.length ? filtered.map((c) => {
         const level = currentAsLevel(c, now);
         const gear = issued.filter((x) => x.cadetId === c.id);
         const gearList = gear.length
           ? gear.map((x) => {
             const when = x.issuedAt ? new Date(x.issuedAt).toLocaleDateString() : "";
-            return `<br>${escapeHtml(x.itemName)} × ${escapeHtml(x.qty)} <span class="pill">${escapeHtml(x.kind === "borrowed" ? "BORROWED" : "ISSUED")}</span>${when ? ` <span class="small-note">${escapeHtml(when)}</span>` : ""}`;
+            const isOverdue = x.kind === "borrowed" && x.dueDate && x.dueDate < today;
+            return `<br>${escapeHtml(x.itemName)} × ${escapeHtml(x.qty)} <span class="pill">${escapeHtml(x.kind === "borrowed" ? "BORROWED" : "ISSUED")}</span>${when ? ` <span class="small-note">${escapeHtml(when)}</span>` : ""}${x.dueDate ? ` <span class="small-note">Due ${escapeHtml(x.dueDate)}</span>` : ""}${isOverdue ? ` <span class="pill pill-out">OVERDUE</span>` : ""}`;
           }).join("")
           : "<br>None";
+        const gearPrint = gear.length
+          ? `<div style="margin-top:8px;"><button class="btn secondary" type="button" data-action="print-cadet-gear" data-id="${escapeHtml(c.id)}">Print Gear List</button></div>`
+          : "";
         return `
           <div class="catalog-card">
             <span class="pill">${escapeHtml(asLevelText(level))}</span>
@@ -3371,6 +3656,7 @@
             <details class="inv-details">
               <summary>Issued items</summary>
               <div class="meta">${gearList}</div>
+              ${gearPrint}
             </details>
                         ${can("issue") || can("return") || can("manageCadets") || can("commission") ? `<div class="section-actions" style="margin-top:10px">
               ${can("issue") ? `<button class="btn secondary" type="button" data-action="issue-cadet" data-id="${escapeHtml(c.id)}">Check Out</button>` : ""}
@@ -3422,8 +3708,9 @@
           ${can("manageBins") ? `<div class="section-actions" style="margin-bottom:10px">
             <select id="binItemSelect" class="grow" aria-label="Item">${items.map((i) => `<option value="${escapeHtml(i.barcode)}">${escapeHtml(displayName(i))} (${escapeHtml(i.barcode)})</option>`).join("")}</select>
             <input id="binQty" type="number" min="1" value="1" style="width:80px" aria-label="Quantity">
-            <select id="binAction" aria-label="Stock action"><option value="add">Add stock</option><option value="remove">Remove stock</option><option value="issue">Issue to cadet</option><option value="borrow">Borrow to cadet</option></select>
-            <select id="binCadet" class="grow" aria-label="Cadet to issue to"><option value="">Select cadet (for issue)</option>${cadets.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("")}</select>
+            <select id="binAction" aria-label="Stock action"><option value="add">Add stock</option><option value="remove">Remove stock</option><option value="transfer">Move to another bin</option><option value="issue">Issue to cadet</option><option value="borrow">Borrow to cadet</option></select>
+            <select id="binTarget" class="grow" aria-label="Destination bin" style="display:none;"><option value="">Select destination bin...</option>${bins.filter((x) => x.id !== b.id).map((x) => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.name)}</option>`).join("")}</select>
+            <select id="binCadet" class="grow" aria-label="Cadet to issue to" style="display:none;"><option value="">Select cadet (for issue)</option>${cadets.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("")}</select>
             <button class="btn" type="button" onclick="applyBinMove()">Apply</button>
           </div>` : ""}
           <div class="table-wrap">
@@ -3434,6 +3721,151 @@
           </div>
         </div>
       `;
+      document.getElementById("binAction")?.addEventListener("change", syncBinMoveFields);
+      syncBinMoveFields();
+    }
+
+    function syncBinMoveFields() {
+      const action = document.getElementById("binAction")?.value;
+      const target = document.getElementById("binTarget");
+      const cadet = document.getElementById("binCadet");
+      if (target) target.style.display = action === "transfer" ? "" : "none";
+      if (cadet) cadet.style.display = action === "issue" || action === "borrow" ? "" : "none";
+    }
+
+    // ---- Stock check ----
+    function stockIssueList() {
+      const mismatches = [];
+      const unknown = [];
+      const unassigned = [];
+      const binTotals = new Map();
+      bins.forEach((b) => {
+        Object.entries(b.contents || {}).forEach(([code, raw]) => {
+          const q = Number(raw) || 0;
+          if (q > 0) binTotals.set(code, (binTotals.get(code) || 0) + q);
+        });
+      });
+      items.forEach((item) => {
+        const qty = Number(item.qty) || 0;
+        const binTotal = binTotals.get(item.barcode) || 0;
+        if (binTotal > 0 && binTotal !== qty) mismatches.push({ barcode: item.barcode, name: displayName(item), qty, binTotal });
+        else if (qty > 0 && binTotal === 0) unassigned.push({ barcode: item.barcode, name: displayName(item), qty });
+      });
+      const known = new Set(items.map((i) => i.barcode));
+      [...binTotals.keys()].forEach((code) => {
+        if (known.has(code)) return;
+        const holders = bins.filter((b) => (Number((b.contents || {})[code]) || 0) > 0).map((b) => b.name);
+        unknown.push({ barcode: code, qty: binTotals.get(code), bins: holders });
+      });
+      return { mismatches, unknown, unassigned };
+    }
+
+    function renderStockCheck() {
+      const host = document.getElementById("stockCheckResults");
+      const statusEl = document.getElementById("stockCheckStatus");
+      if (!host) return;
+      const { mismatches, unknown, unassigned } = stockIssueList();
+      const canFix = can("manageBins");
+      const issueCount = mismatches.length + unknown.length;
+      const unassignedNote = unassigned.length ? ` ${unassigned.length} ${unassigned.length === 1 ? "item has" : "items have"} stock in no bin.` : "";
+      if (statusEl) {
+        statusEl.className = "status-box " + (issueCount ? "err" : "ok");
+        statusEl.textContent = (issueCount ? `Found ${issueCount} ${issueCount === 1 ? "problem" : "problems"} between item totals and bin totals.` : "No mismatches between item totals and bin totals.") + unassignedNote;
+        statusEl.style.display = "block";
+      }
+      const parts = [];
+      if (mismatches.length) {
+        parts.push(`<div class="table-wrap" style="margin-top:10px;"><table class="data-table"><thead><tr><th>Item</th><th>Barcode</th><th>Item total</th><th>Bin total</th><th>Action</th></tr></thead><tbody>${mismatches.map((m) => `<tr><td>${escapeHtml(m.name)}</td><td>${escapeHtml(m.barcode)}</td><td>${escapeHtml(m.qty)}</td><td>${escapeHtml(m.binTotal)}</td><td><div class="section-actions">${canFix ? `<button class="btn secondary" type="button" data-action="stock-fix-item" data-barcode="${escapeHtml(m.barcode)}">Set item to bin total</button><button class="btn secondary" type="button" data-action="stock-fix-bins" data-barcode="${escapeHtml(m.barcode)}">Set bins to item total</button>` : "—"}</div></td></tr>`).join("")}</tbody></table></div>`);
+      }
+      if (unknown.length) {
+        parts.push(`<div class="table-wrap" style="margin-top:10px;"><table class="data-table"><thead><tr><th>Unknown barcode in bins</th><th>Qty</th><th>Bins</th><th>Action</th></tr></thead><tbody>${unknown.map((u) => `<tr><td>${escapeHtml(u.barcode)}</td><td>${escapeHtml(u.qty)}</td><td>${escapeHtml(u.bins.join(", "))}</td><td>${canFix ? `<button class="btn secondary" type="button" data-action="stock-drop-unknown" data-barcode="${escapeHtml(u.barcode)}">Remove from bins</button>` : "—"}</td></tr>`).join("")}</tbody></table></div>`);
+      }
+      if (unassigned.length) {
+        parts.push(`<p class="small-note" style="margin-top:10px;"><strong>Stock not in any bin (${unassigned.length}):</strong> ${unassigned.map((u) => `${escapeHtml(u.name)} (${escapeHtml(u.barcode)}) × ${escapeHtml(u.qty)}`).join("; ")}. Add this stock to a bin in the Bins tab, or edit the item location to match a bin name.</p>`);
+      }
+      host.innerHTML = parts.join("");
+    }
+
+    window.stockFixItemToBins = (barcode) => {
+      if (!can("manageBins")) { alert("Your role cannot fix stock."); return; }
+      const item = items.find((i) => i.barcode === barcode);
+      if (!item) return;
+      const binTotal = bins.reduce((n, b) => n + (Number((b.contents || {})[barcode]) || 0), 0);
+      if (!binTotal) return;
+      const old = Number(item.qty) || 0;
+      item.qty = binTotal;
+      addLog("EDIT ITEM", barcode, displayName(item), "Fixed", `Stock check: item total ${old} set to bin total ${binTotal}`, "");
+      saveExtended();
+      renderStockCheck();
+      showToast(`Item total set to ${binTotal}.`);
+    };
+
+    window.stockFixBinsToItem = (barcode) => {
+      if (!can("manageBins")) { alert("Your role cannot fix stock."); return; }
+      const item = items.find((i) => i.barcode === barcode);
+      if (!item) return;
+      const held = bins.filter((b) => (Number((b.contents || {})[barcode]) || 0) > 0);
+      if (!held.length) return;
+      const binTotal = held.reduce((n, b) => n + (Number(b.contents[barcode]) || 0), 0);
+      const delta = (Number(item.qty) || 0) - binTotal;
+      if (!delta) return;
+      const target = findBinByLocation(item.location);
+      const order = [...held].sort((a, b) => (b === target) - (a === target) || (Number(b.contents[barcode]) || 0) - (Number(a.contents[barcode]) || 0));
+      if (delta > 0) {
+        const dest = target || order[0];
+        dest.contents = dest.contents || {};
+        dest.contents[barcode] = (Number(dest.contents[barcode]) || 0) + delta;
+      } else {
+        let need = -delta;
+        for (const b of order) {
+          if (need <= 0) break;
+          const cur = Number(b.contents[barcode]) || 0;
+          const take = Math.min(cur, need);
+          b.contents[barcode] = cur - take;
+          need -= take;
+        }
+      }
+      const svc = currentUser ? currentUser.name : "System";
+      addLog(delta > 0 ? "BIN IN" : "BIN OUT", barcode, displayName(item), `${delta > 0 ? "+" : "-"}${Math.abs(delta)}`, `Stock check: bin totals set to item total (${item.qty}); fixed by ${svc}; qty ${Math.abs(delta)}`, "");
+      saveExtended();
+      renderStockCheck();
+      showToast("Bin totals updated to match the item total.");
+    };
+
+    window.stockDropUnknown = (barcode) => {
+      if (!can("manageBins")) { alert("Your role cannot fix stock."); return; }
+      const holders = bins.filter((b) => b.contents && Object.prototype.hasOwnProperty.call(b.contents, barcode));
+      if (!holders.length) return;
+      if (!confirm(`Remove unknown barcode ${barcode} from ${holders.length} bin${holders.length === 1 ? "" : "s"}?`)) return;
+      holders.forEach((b) => { delete b.contents[barcode]; });
+      const svc = currentUser ? currentUser.name : "System";
+      addLog("BIN OUT", barcode, barcode, "Removed", `Stock check: unknown barcode removed from ${holders.length} bin${holders.length === 1 ? "" : "s"}; fixed by ${svc}`, "");
+      saveExtended();
+      renderStockCheck();
+      showToast("Unknown barcode removed from bins.");
+    };
+
+    function renderArchive() {
+      const host = document.getElementById("archiveList");
+      if (!host) return;
+      const countEl = document.getElementById("archiveCount");
+      if (countEl) countEl.textContent = String(archive.length);
+      if (!archive.length) {
+        host.innerHTML = '<div class="empty-state">No archived records.</div>';
+        return;
+      }
+      host.innerHTML = archive.map((a) => {
+        const c = a.cadet || {};
+        const gear = Array.isArray(a.issued) ? a.issued : [];
+        const gearRows = gear.length
+          ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>Item</th><th>Qty</th><th>Type</th><th>Checked out</th><th>Due</th></tr></thead><tbody>${gear.map((x) => `<tr><td>${escapeHtml(x.itemName || x.barcode || "")}</td><td>${escapeHtml(x.qty)}</td><td><span class="pill">${escapeHtml(x.kind === "borrowed" ? "BORROWED" : "ISSUED")}</span></td><td>${escapeHtml(x.issuedAt ? new Date(x.issuedAt).toLocaleDateString() : "—")}</td><td>${escapeHtml(x.dueDate || "—")}</td></tr>`).join("")}</tbody></table></div>`
+          : '<p class="small-note">No gear was checked out.</p>';
+        return `<details class="inv-details" style="padding:0.6rem 0; border-bottom:1px solid var(--border);">
+          <summary><strong>${escapeHtml(c.name || "Cadet")}</strong> · ID ${escapeHtml(c.id || "—")} · Commissioned ${escapeHtml(a.commissionDate || "—")} · Expires ${escapeHtml(a.expiresAt || "—")}</summary>
+          <div class="meta" style="margin:0.5rem 0;">Archived: ${escapeHtml(a.archivedAt ? new Date(a.archivedAt).toLocaleString() : "—")} · Units kept: ${escapeHtml(a.units ?? gear.reduce((n, x) => n + (Number(x.qty) || 0), 0))}</div>
+          ${gearRows}
+        </details>`;
+      }).join("");
     }
 
     // ---- AS level and school year ----
@@ -3494,28 +3926,75 @@
       saveExtended();
     }
 
-    // Removes the cadet and every issued record for them. Stock is not returned: it was
-    // already decremented when the item was issued. Does not save or render.
+    function addDaysIso(isoDate, days) {
+      const m = String(isoDate || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (!m) return "";
+      const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + days));
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+    }
+
+    // Archive entries stay for at most 365 days after the commission date.
+    function purgeExpiredArchive() {
+      const today = localIsoDate(new Date());
+      const before = archive.length;
+      archive = archive.filter((a) => a && typeof a === "object" && (!a.expiresAt || String(a.expiresAt) > today));
+      return before - archive.length;
+    }
+
+    // Saves the cadet and their gear to the archive before anything active is deleted.
+    function archiveCadet(c, commissionDate) {
+      const gear = issued.filter((x) => x.cadetId === c.id).map((x) => ({ ...x }));
+      const entry = {
+        archiveId: "arc-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+        cadet: { id: c.id, name: c.name, commissionDate: c.commissionDate || "", asBase: c.asBase ?? null, asYear: c.asYear ?? null },
+        issued: gear,
+        units: gear.reduce((n, x) => n + (Number(x.qty) || 0), 0),
+        commissionDate,
+        archivedAt: new Date().toISOString(),
+        expiresAt: addDaysIso(commissionDate, 365)
+      };
+      archive.unshift(entry);
+      try {
+        localStorage.setItem(STORAGE_ARCHIVE, JSON.stringify(archive));
+        return true;
+      } catch (error) {
+        archive.shift();
+        console.warn("Could not save the archive entry:", error);
+        return false;
+      }
+    }
+
+    // Removes the cadet and every issued record for them. The entry is archived first.
+    // Stock is not returned: it was already decremented when the item was issued. Does not save or render.
     function removeCommissionedCadet(id) {
       const c = cadets.find((x) => x.id === id);
-      if (!c) return;
+      if (!c) return false;
+      const today = localIsoDate(new Date());
+      const commissionDate = c.commissionDate && c.commissionDate <= today ? c.commissionDate : today;
       const count = issued.filter((x) => x.cadetId === id).length;
+      if (!archiveCadet(c, commissionDate)) {
+        setStatus("The archive entry could not be saved, so this cadet was not commissioned. Free storage space and try again.", "err");
+        return false;
+      }
       issued = issued.filter((x) => x.cadetId !== id);
       cadets = cadets.filter((x) => x.id !== id);
-      addLog("COMMISSION", id, c.name, `Removed cadet and ${count} issued records`);
+      const entry = archive[0];
+      addLog("COMMISSION", id, c.name, `Archived cadet and ${count} issued records; kept until ${entry?.expiresAt || "—"}`);
+      return true;
     }
 
     function commissionCadet(id) {
       if (!cadets.some((c) => c.id === id)) return;
-      removeCommissionedCadet(id);
+      if (removeCommissionedCadet(id) === false) return;
       saveExtended();
-      showToast("Cadet commissioned. The cadet and issued records were removed.");
+      renderArchive();
+      showToast("Cadet commissioned. The cadet and gear moved to the archive.");
     }
 
     window.commissionNow = (id) => {
       if (!can("commission")) { alert("Only an Admin can commission and remove a cadet."); return; }
       const c = cadets.find((x) => x.id === id);
-      if (c && confirm(`Commission ${c.name} now? ${c.name} and their issued items will be permanently removed. Items are not returned to stock.`)) {
+      if (c && confirm(`Commission ${c.name} now? ${c.name} and their issued items move to the archive for 365 days. Items are not returned to stock.`)) {
         commissionCadet(id);
       }
     };
@@ -3551,9 +4030,10 @@
     // Escape closes whichever dialog is open.
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
-      if (document.getElementById("binModal")?.classList.contains("open")) closeBinModal();
+      if (document.getElementById("pwModal")?.classList.contains("open")) closePwModal();
+      else if (document.getElementById("binModal")?.classList.contains("open")) closeBinModal();
       else if (document.getElementById("cadetModal").classList.contains("open")) closeCadetModal();
-      else if (document.getElementById("itemModal").classList.contains("open")) closeModal();
+      else if (document.getElementById("itemModal")?.classList.contains("open")) closeModal();
     });
 
     // Import labels act as buttons: Enter or Space opens the hidden file picker.
@@ -3591,6 +4071,11 @@
       const levelValue = document.getElementById("fCadetLevel").value;
       const commissionDate = document.getElementById("fCadetDate").value || "";
       const now = new Date();
+      const prevCommissionDate = existing?.commissionDate || "";
+      if (commissionDate && commissionDate <= localIsoDate(now) && commissionDate !== prevCommissionDate && !can("commission")) {
+        showCadetFormError("Only an Admin can commission a cadet. Choose a future date, or ask an Admin to commission this cadet.");
+        return;
+      }
 
       if (existing) {
         // Keep the id-linked issued records pointing at this cadet if the ID was changed.
@@ -3639,6 +4124,44 @@
     window.assignToCadet = (id) => prepareCadetScan(id, "OUT");
     window.checkInCadet = (id) => prepareCadetScan(id, "IN");
 
+    window.printCadetGear = (id) => {
+      const c = cadets.find((x) => x.id === id);
+      if (!c) return;
+      const gear = issued.filter((x) => x.cadetId === id);
+      const sheet = document.getElementById("printSheet");
+      if (!sheet) return;
+      const rows = gear.length
+        ? gear.map((x) => {
+          const bin = x.binId ? bins.find((b) => b.id === x.binId) : null;
+          return `<tr>
+            <td>${escapeHtml(x.itemName || x.barcode || "")}</td>
+            <td>${escapeHtml(x.barcode || "")}</td>
+            <td>${escapeHtml(x.qty)}</td>
+            <td>${escapeHtml(x.kind === "borrowed" ? "Borrowed" : "Issued")}</td>
+            <td>${escapeHtml(x.issuedAt ? new Date(x.issuedAt).toLocaleDateString() : "—")}</td>
+            <td>${escapeHtml(x.dueDate || "—")}</td>
+            <td>${escapeHtml(bin ? bin.name : "—")}</td>
+          </tr>`;
+        }).join("")
+        : '<tr><td colspan="7">No gear is checked out.</td></tr>';
+      const total = gear.reduce((n, x) => n + (Number(x.qty) || 0), 0);
+      sheet.innerHTML = `
+        <h1>Det 842 — Cadet Gear List</h1>
+        <div class="print-sub">Printed ${escapeHtml(new Date().toLocaleString())} by ${escapeHtml(currentUser ? currentUser.name : "")}</div>
+        <h2>${escapeHtml(c.name)} · ID ${escapeHtml(c.id)} · ${escapeHtml(asLevelText(currentAsLevel(c)))}</h2>
+        <table>
+          <thead><tr><th>Item</th><th>Barcode</th><th>Qty</th><th>Type</th><th>Checked out</th><th>Due</th><th>Bin</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+        <div class="print-total"><strong>Total units out: ${escapeHtml(total)}</strong></div>
+        <div class="print-sign">
+          <div>Cadet signature</div>
+          <div>LRS / Issuer signature</div>
+          <div>Date</div>
+        </div>`;
+      window.print();
+    };
+
     window.openBin = (id) => {
       activeBinId = id;
       document.querySelector('[data-tab="bins"]').click();
@@ -3684,6 +4207,16 @@
         if (current < qty || item.qty < qty) { alert("Not enough quantity in this bin."); return; }
         b.contents[code] = current - qty; item.qty -= qty; addLog("BIN OUT", code, displayName(item), `-${qty}`);
       }
+      if (action === "transfer") {
+        const target = bins.find((x) => x.id === (document.getElementById("binTarget")?.value || ""));
+        if (!target || target === b) { alert("Select a different destination bin."); return; }
+        if (current < qty) { alert("Not enough quantity in this bin."); return; }
+        b.contents[code] = current - qty;
+        target.contents = target.contents || {};
+        target.contents[code] = (Number(target.contents[code]) || 0) + qty;
+        const svc = currentUser ? currentUser.name : "System";
+        addLog("TRANSFER", code, displayName(item), String(qty), `Moved from bin ${b.name} to bin ${target.name}; moved by ${svc}; qty ${qty}`);
+      }
       if (action === "issue" || action === "borrow") {
         if (!can("issue")) { alert("Your role cannot check out items."); return; }
         const kind = action === "borrow" ? "borrowed" : "issued";
@@ -3703,7 +4236,8 @@
         addLog(kind === "borrowed" ? "BORROW" : "ISSUE", code, `${displayName(item)} → ${c.name}`, `-${qty}`, kind, c.name);
       }
       saveExtended();
-      showToast(action === "add" ? `Added ${qty} to ${escapeHtml(b.name)}.` : action === "remove" ? `Removed ${qty} from ${escapeHtml(b.name)}.` : `Moved ${qty} to cadet.`);
+      const targetName = action === "transfer" ? (bins.find((x) => x.id === (document.getElementById("binTarget")?.value || ""))?.name || "another bin") : "";
+      showToast(action === "add" ? `Added ${qty} to ${escapeHtml(b.name)}.` : action === "remove" ? `Removed ${qty} from ${escapeHtml(b.name)}.` : action === "transfer" ? `Moved ${qty} from ${escapeHtml(b.name)} to ${escapeHtml(targetName)}.` : `Moved ${qty} to cadet.`);
     };
 
     function showBinFormError(msg) {
@@ -3793,6 +4327,7 @@
     });
 
     document.getElementById("addBinBtn")?.addEventListener("click", () => openBinModal(false));
+    document.getElementById("stockCheckBtn")?.addEventListener("click", renderStockCheck);
 
     document.getElementById("binSearch")?.addEventListener("input", debounce(renderBins, 100));
     document.getElementById("binSearchBtn")?.addEventListener("click", () => {
@@ -3832,7 +4367,7 @@
       items.forEach((i) => Object.keys(i.extra || {}).forEach((k) => {
         if (!extraKeys.includes(k)) extraKeys.push(k);
       }));
-      const header = ["barcode", "aliases", "name", "type", "gender", "size", "location", "qty", ...extraKeys];
+      const header = ["barcode", "aliases", "name", "type", "gender", "size", "location", "qty", "minQty", ...extraKeys];
       const rows = items.map((i) => [
         i.barcode,
         (i.aliases || []).join(";"),
@@ -3842,6 +4377,7 @@
         i.size || "",
         i.location || "",
         i.qty,
+        i.minQty ?? "",
         ...extraKeys.map((k) => (i.extra || {})[k] ?? "")
       ].map(csvQuote).join(","));
       const blob = new Blob([[header.map(csvQuote).join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -3899,7 +4435,8 @@
       aliases: ["aliases", "alias", "altbarcodes"],
       location: ["location", "bin", "shelf"],
       type: ["type", "category", "uniform", "uniformtype", "class"],
-      gender: ["gender", "sex"]
+      gender: ["gender", "sex"],
+      minQty: ["minqty", "min", "reorder", "reorderlevel", "lowstock", "lowstockalert", "threshold", "alertat"]
     };
 
     // Values in a size column that name a size table or say there is no size: kept in extra, never as item.size.
@@ -4075,6 +4612,13 @@
             }
           }
 
+          const rawMin = get("minQty");
+          let minQty = null;
+          if (rawMin !== "") {
+            const m = parseInt(rawMin, 10);
+            if (Number.isFinite(m) && m >= 0) minQty = m;
+          }
+
           const aliases = get("aliases").split(/[;|]/).map((s) => s.trim()).filter(Boolean);
           extraCols.forEach((idx) => {
             const v = cell(idx);
@@ -4097,6 +4641,7 @@
             existing.type = existing.type || typeVal;
             existing.gender = existing.gender || genderVal;
             existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
+            if (existing.minQty == null && minQty != null) existing.minQty = minQty;
             existing.extra = { ...(existing.extra || {}), ...extra };
             updated++;
             setBinStockFromImport(location || existing.location, existing.barcode, existing.qty);
@@ -4110,13 +4655,14 @@
             if (!existing.type && typeVal) existing.type = typeVal;
             if (!existing.gender && genderVal) existing.gender = genderVal;
             existing.qty = qty;
+            if (colMap.minQty !== undefined) existing.minQty = minQty;
             existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
             existing.extra = { ...kept, ...extra };
             touched.add(existing);
             updated++;
             setBinStockFromImport(location, existing.barcode, existing.qty);
           } else {
-            const item = { barcode, aliases, name, type: typeVal, gender: genderVal, size, location, qty, extra };
+            const item = { barcode, aliases, name, type: typeVal, gender: genderVal, size, location, qty, minQty, extra };
             items.push(item);
             touched.add(item);
             created++;
@@ -4254,6 +4800,7 @@
         let warnings = 0;
         let noName = 0;
         let duplicates = 0;
+        let blocked = 0;
         const touched = new Map(); // cadet id -> name, for cadets this file has already handled
         const findByName = (name) => cadets.find((c) => String(c.name || "").trim().toLowerCase() === name.toLowerCase());
 
@@ -4293,14 +4840,19 @@
           const isDone = !!effectiveDate && effectiveDate <= today;
 
           if (existing) {
+            const prevCommissionDate = existing.commissionDate || "";
             existing.name = name;
             if (level) {
               existing.asBase = level;
               existing.asYear = schoolYearStart(now);
             }
-            if (commissionDate) existing.commissionDate = commissionDate;
+            if (commissionDate && commissionDate <= today && commissionDate !== prevCommissionDate && !can("commission")) {
+              blocked++;
+            } else if (commissionDate) {
+              existing.commissionDate = commissionDate;
+            }
             // Already-commissioned cadets are updated here and then removed by the sweep below.
-            if (isDone) already++; else updated++;
+            if (existing.commissionDate && existing.commissionDate <= today) already++; else updated++;
             touched.set(existing.id, name);
           } else if (isDone) {
             already++;
@@ -4323,8 +4875,9 @@
         const imported = created + updated;
         const noNameNote = noName ? `, ${noName} rows without a name ignored` : "";
         const duplicateNote = duplicates ? `, ${duplicates} duplicate rows` : "";
+        const blockedNote = blocked ? `, ${blocked} commission dates skipped (Admin only)` : "";
         showCadetStatus(
-          `Imported ${imported} cadets: ${created} new, ${updated} updated, ${already} already commissioned (skipped), ${warnings} date warnings${noNameNote}${duplicateNote}.`,
+          `Imported ${imported} cadets: ${created} new, ${updated} updated, ${already} already commissioned (skipped), ${warnings} date warnings${noNameNote}${duplicateNote}${blockedNote}.`,
           imported ? "ok" : "err"
         );
         showToast(`Cadet import: ${imported} ${imported === 1 ? "record" : "records"} saved.`, imported ? "ok" : "err");
@@ -4355,7 +4908,7 @@
       if (hint) {
         hint.textContent = checkOn
           ? (scanMode === "OUT"
-            ? "Select a cadet, pick Issued or Borrowed, then scan the item barcode. Stock leaves the bin and goes to the cadet."
+            ? "Select a cadet, pick Issued or Borrowed, then scan the item barcode. Stock leaves the bin and goes to the cadet. For borrowed gear, set a due date."
             : "Select a cadet, pick Issued or Borrowed, then scan the item barcode. The item goes back into its bin and stock.")
           : "";
         hint.style.display = checkOn ? "" : "none";
@@ -4422,6 +4975,8 @@
       input.focus();
     });
 
+    document.getElementById("undoScanBtn")?.addEventListener("click", window.undoLastScan);
+
     document.querySelectorAll("[data-test]").forEach((btn) => {
       btn.addEventListener("click", () => handleScan(btn.dataset.test));
     });
@@ -4447,8 +5002,20 @@
       renderHistory();
     });
     document.getElementById("historyClearFiltersBtn")?.addEventListener("click", () => {
-      historyFilters = { action: new Set(), cadet: new Set(), item: new Set(), operator: new Set() };
+      historyFilters = { action: new Set(), cadet: new Set(), item: new Set(), operator: new Set(), dateFrom: "", dateTo: "" };
+      const fromEl = document.getElementById("historyDateFrom");
+      const toEl = document.getElementById("historyDateTo");
+      if (fromEl) fromEl.value = "";
+      if (toEl) toEl.value = "";
       document.querySelectorAll("#historyFilterPanel .inv-filter-section").forEach((section) => { section.open = true; });
+      renderHistory();
+    });
+    document.getElementById("historyDateFrom")?.addEventListener("change", (e) => {
+      historyFilters.dateFrom = e.target.value || "";
+      renderHistory();
+    });
+    document.getElementById("historyDateTo")?.addEventListener("change", (e) => {
+      historyFilters.dateTo = e.target.value || "";
       renderHistory();
     });
     const historyFilterToggleBtn = document.getElementById("historyFilterToggleBtn");
@@ -4478,8 +5045,12 @@
       btn.addEventListener("click", () => toggleInventoryFilter(btn.dataset.filter, btn.dataset.kind));
     });
     document.getElementById("clearFiltersBtn").addEventListener("click", () => {
-      inventoryFilters = { type: new Set(), gender: new Set(), item: new Set(), size: emptySizeState() };
+      inventoryFilters = { type: new Set(), gender: new Set(), item: new Set(), size: emptySizeState(), lowOnly: false };
       document.querySelectorAll(".inv-filter-section").forEach((section) => { section.open = true; });
+      renderInventory();
+    });
+    document.getElementById("lowStockBtn")?.addEventListener("click", () => {
+      inventoryFilters.lowOnly = !inventoryFilters.lowOnly;
       renderInventory();
     });
 
@@ -4555,6 +5126,11 @@
     document.getElementById("addItemBtn").addEventListener("click", () => openModal());
     document.getElementById("cancelModalBtn").addEventListener("click", closeModal);
     document.getElementById("exportCsvBtn").addEventListener("click", exportCsv);
+    document.getElementById("backupBtn")?.addEventListener("click", downloadBackup);
+    document.getElementById("restoreInput")?.addEventListener("change", (e) => {
+      if (e.target.files?.[0]) restoreBackup(e.target.files[0]);
+      e.target.value = "";
+    });
     document.getElementById("importCsvInput").addEventListener("change", (e) => {
       if (e.target.files?.[0]) importCsv(e.target.files[0]);
       e.target.value = "";
@@ -4585,6 +5161,10 @@
       else if (action === "checkin-cadet") window.checkInCadet(id);
       else if (action === "reset-password") window.resetUserPassword(id);
       else if (action === "delete-user") window.deleteUser(id);
+      else if (action === "print-cadet-gear") window.printCadetGear(id);
+      else if (action === "stock-fix-item") window.stockFixItemToBins(barcode);
+      else if (action === "stock-fix-bins") window.stockFixBinsToItem(barcode);
+      else if (action === "stock-drop-unknown") window.stockDropUnknown(barcode);
     });
 
     // A page left open past midnight (or past a school-year boundary) catches up when it is seen again.
@@ -4598,6 +5178,7 @@
     setInterval(() => {
       const before = cadets.length;
       runCommissioningSweep();
+      if (purgeExpiredArchive()) { saveData(); renderArchive(); }
       if (cadets.length !== before || schoolYearStart(new Date()) !== renderedSchoolYear) renderCadets();
     }, 60 * 1000);
 
@@ -4623,6 +5204,8 @@
       const size = document.getElementById("fSize").value.trim();
       const location = document.getElementById("fLocation").value.trim();
       const qty = Math.max(0, parseInt(document.getElementById("fQty").value, 10) || 0);
+      const minRaw = document.getElementById("fMinQty").value.trim();
+      const minQty = minRaw === "" ? null : Math.max(0, parseInt(minRaw, 10) || 0);
       const type = normalizeTypeValue(document.getElementById("fType").value);
       const itemTypeValue = document.getElementById("fItemType").value;
       const itemType = ITEM_TYPES.includes(itemTypeValue) ? itemTypeValue : "";
@@ -4641,9 +5224,10 @@
           if (type) saved.type = type;
           if (gender) saved.gender = gender;
           if (itemType) saved.itemType = itemType;
+          if (minQty !== null) saved.minQty = minQty;
           saved.qty = (Number(saved.qty) || 0) + receivedQty;
         } else {
-          saved = { barcode, aliases, name, type, gender, itemType, size, location, qty: receivedQty, extra: {} };
+          saved = { barcode, aliases, name, type, gender, itemType, size, location, qty: receivedQty, minQty, extra: {} };
           items.push(saved);
         }
         const { bin: targetBin, created } = findOrCreateBinForShipment(location || saved.location);
@@ -4661,13 +5245,17 @@
         return;
       }
 
+      let binSync = null;
       if (editingOriginalBarcode) {
         const idx = items.findIndex((i) => i.barcode === editingOriginalBarcode);
-        if (idx !== -1) items[idx] = { ...items[idx], barcode, aliases, name, size, location, qty, type, gender, itemType };
+        const before = idx !== -1 ? items[idx] : null;
+        if (idx !== -1) items[idx] = { ...items[idx], barcode, aliases, name, size, location, qty, type, gender, itemType, minQty };
         if (editingOriginalBarcode !== barcode) rekeyItemBarcode(editingOriginalBarcode, barcode);
+        if (before) binSync = { oldQty: Number(before.qty) || 0, oldLocation: before.location || "" };
       } else {
         const existing = findItemByCode(barcode);
         if (existing) {
+          binSync = { oldQty: Number(existing.qty) || 0, oldLocation: existing.location || "" };
           existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
           existing.name = name;
           existing.size = size;
@@ -4676,17 +5264,15 @@
           existing.type = type;
           existing.gender = gender;
           existing.itemType = itemType;
+          existing.minQty = minQty;
         } else {
-          items.push({ barcode, aliases, name, type, gender, itemType, size, location, qty, extra: {} });
+          items.push({ barcode, aliases, name, type, gender, itemType, size, location, qty, minQty, extra: {} });
+          binSync = { oldQty: 0, oldLocation: "" };
         }
       }
 
       const savedItem = items.find((i) => i.barcode === barcode);
-      const targetBin = bins.find((b) => b.name === location || normalizeCode(b.barcode) === normalizeCode(location));
-      if (targetBin && savedItem && !Object.values(targetBin.contents || {}).some((v) => v > 0) && qty > 0) {
-        targetBin.contents = targetBin.contents || {};
-        targetBin.contents[savedItem.barcode] = (targetBin.contents[savedItem.barcode] || 0) + qty;
-      }
+      if (savedItem && binSync) syncItemBinsAfterEdit(savedItem, binSync.oldQty, binSync.oldLocation);
       addLog(editingOriginalBarcode ? "EDIT ITEM" : "ADD ITEM", barcode, savedItem ? displayName(savedItem) : barcode, "Saved");
       saveExtended();
       closeModal();
@@ -4759,6 +5345,8 @@
       renderHistory();
       renderCadets();
       renderBins();
+      renderArchive();
+      updateBackupNote();
       if (can("manageUsers")) renderUsers();
       syncShipmentRefRow();
     }
@@ -4804,12 +5392,128 @@
       }
     }
 
+    // ---- Full backup, restore, and password helpers ----
+    let backupReminderShown = false;
+
+    function getBackupInfo() {
+      try {
+        const raw = localStorage.getItem(STORAGE_BACKUP);
+        return raw ? JSON.parse(raw) : null;
+      } catch (error) { return null; }
+    }
+
+    function updateBackupNote() {
+      const note = document.getElementById("lastBackupNote");
+      if (!note) return;
+      const info = getBackupInfo();
+      const at = info && info.lastBackupAt ? new Date(info.lastBackupAt) : null;
+      if (!at || Number.isNaN(at.getTime())) {
+        note.textContent = "No full backup saved yet.";
+        return;
+      }
+      const days = Math.floor((Date.now() - at.getTime()) / 86400000);
+      note.textContent = `Last backup: ${at.toLocaleString()}${days >= 7 ? " (over 7 days ago — download a new one)" : ""}`;
+    }
+
+    function showBackupStatus(msg, type) {
+      const el = document.getElementById("backupStatus");
+      if (!el) return;
+      el.className = "status-box" + (type ? " " + type : "");
+      el.textContent = msg;
+      el.style.display = msg ? "block" : "none";
+    }
+
+    function downloadBackup() {
+      if (!can("manageUsers")) { alert("Only an Admin can download a full backup."); return; }
+      const stamp = localIsoDate(new Date());
+      const data = { app: "barcodeOps", version: 1, exportedAt: new Date().toISOString(), items, logs, cadets, bins, issued, archive, users };
+      downloadText(`barcode-ops-backup-${stamp}.json`, JSON.stringify(data, null, 2));
+      try { localStorage.setItem(STORAGE_BACKUP, JSON.stringify({ lastBackupAt: new Date().toISOString() })); } catch (error) { console.warn("Backup reminder not saved:", error); }
+      updateBackupNote();
+      showBackupStatus("Backup downloaded. Keep the file private: it holds account password hashes.", "ok");
+      showToast("Full backup downloaded.");
+    }
+
+    function restoreBackup(file) {
+      if (!can("manageUsers")) { alert("Only an Admin can restore a full backup."); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        let data;
+        try { data = JSON.parse(String(reader.result || "")); } catch (error) { showBackupStatus("That file is not a valid backup.", "err"); return; }
+        if (!data || data.app !== "barcodeOps" || !Array.isArray(data.items) || !Array.isArray(data.bins) || !Array.isArray(data.cadets)) {
+          showBackupStatus("That file is not a Barcode Ops backup.", "err");
+          return;
+        }
+        const restoredAt = data.exportedAt ? new Date(data.exportedAt).toLocaleString() : "unknown date";
+        if (!confirm(`Restore backup from ${restoredAt}? This replaces all inventory, bins, cadets, checked-out gear, the log, the archive, and portal accounts on this device.`)) return;
+        const objects = (list) => (Array.isArray(list) ? list : []).filter((x) => x && typeof x === "object");
+        items = objects(data.items);
+        items.forEach(migrateLegacyItem);
+        logs = objects(data.logs).filter((l) => l.action !== "LOOKUP");
+        cadets = objects(data.cadets);
+        bins = objects(data.bins);
+        issued = objects(data.issued);
+        archive = objects(data.archive);
+        const restoredUsers = objects(data.users).filter((u) => u.id && u.username && ROLE_DEFS[u.role]);
+        saveData();
+        if (restoredUsers.length) {
+          users = restoredUsers;
+          saveUsers();
+        }
+        showBackupStatus("Backup restored. Reloading...", "ok");
+        setTimeout(() => location.reload(), 300);
+      };
+      reader.readAsText(file);
+    }
+
+    function showPwError(msg) {
+      const el = document.getElementById("pwError");
+      if (!el) return;
+      el.textContent = msg || "";
+      el.style.display = msg ? "block" : "none";
+    }
+
+    function openPwModal(note = "") {
+      const modal = document.getElementById("pwModal");
+      if (!modal) return;
+      document.getElementById("pwCurrent").value = "";
+      document.getElementById("pwNew").value = "";
+      document.getElementById("pwConfirm").value = "";
+      const noteEl = document.getElementById("pwModalNote");
+      if (noteEl) { noteEl.textContent = note; noteEl.style.display = note ? "block" : "none"; }
+      showPwError("");
+      modal.classList.add("open");
+      document.getElementById("pwCurrent").focus();
+    }
+
+    function closePwModal() {
+      const modal = document.getElementById("pwModal");
+      if (!modal) return;
+      modal.classList.remove("open");
+    }
+
+    // Called after sign-in. Users with a password set by an Admin are asked to pick their own.
+    function promptPasswordChangeIfNeeded() {
+      if (currentUser && currentUser.mustChangePassword) {
+        openPwModal("This password was set by an Admin. Choose your own password now, or close this box and keep the current one.");
+      }
+    }
+
     function enterApp() {
       document.getElementById("loginScreen").hidden = true;
       updateUserBar();
       applyRoleUi();
       renderAll();
       if (can("generate")) { try { generateBarcode(); } catch (error) { console.warn("Barcode preview skipped:", error); } }
+      if (can("manageUsers") && !backupReminderShown) {
+        backupReminderShown = true;
+        const info = getBackupInfo();
+        const last = info?.lastBackupAt ? new Date(info.lastBackupAt).getTime() : 0;
+        if (!last || Date.now() - last > 7 * 86400000) {
+          showToast(last ? "Backup reminder: your last full backup is over 7 days old." : "Backup reminder: download a full backup in the Admin tab.", "err");
+        }
+      }
+      promptPasswordChangeIfNeeded();
     }
 
     async function initAuth() {
@@ -4821,7 +5525,7 @@
           { id: "user-cadet", name: "Cadet Viewer", username: "cadet", role: "Cadet", password: "cadet123" }
         ];
         for (const d of defaults) {
-          users.push({ id: d.id, name: d.name, username: d.username, role: d.role, passwordHash: await hashPassword(d.password), createdAt: new Date().toISOString() });
+          users.push({ id: d.id, name: d.name, username: d.username, role: d.role, passwordHash: await hashPassword(d.password), mustChangePassword: true, createdAt: new Date().toISOString() });
         }
         saveUsers();
       }
@@ -4848,8 +5552,9 @@
       if (!pw) return;
       if (pw.length < 4) { alert("Password must be at least 4 characters."); return; }
       u.passwordHash = await hashPassword(pw);
+      u.mustChangePassword = true;
       saveUsers();
-      showPortalStatus(`Password updated for ${u.username}.`, "ok");
+      showPortalStatus(`Password updated for ${u.username}. They will be asked to change it at next sign-in.`, "ok");
     };
 
     window.deleteUser = (id) => {
@@ -4888,6 +5593,37 @@
       e.preventDefault();
       target.focus();
       target.select?.();
+    });
+
+    document.getElementById("changePwBtn")?.addEventListener("click", () => {
+      if (!currentUser) return;
+      openPwModal(currentUser.mustChangePassword ? "This password was set by an Admin. Choose your own password now." : "");
+    });
+    document.getElementById("cancelPwBtn")?.addEventListener("click", closePwModal);
+    document.getElementById("pwModalClose")?.addEventListener("click", closePwModal);
+    document.getElementById("pwModal")?.addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) closePwModal();
+    });
+    document.getElementById("pwForm")?.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      const cur = document.getElementById("pwCurrent").value;
+      const next = document.getElementById("pwNew").value;
+      const confirmPw = document.getElementById("pwConfirm").value;
+      if (next.length < 4) { showPwError("New password must be at least 4 characters."); return; }
+      if (next !== confirmPw) { showPwError("The new passwords do not match."); return; }
+      if (next === cur) { showPwError("Choose a password that is different from the current password."); return; }
+      const curHash = await hashPassword(cur);
+      if (curHash !== currentUser.passwordHash) { showPwError("Current password is not correct."); return; }
+      const nextHash = await hashPassword(next);
+      currentUser.passwordHash = nextHash;
+      currentUser.mustChangePassword = false;
+      const stored = users.find((u) => u.id === currentUser.id);
+      if (stored) { stored.passwordHash = nextHash; stored.mustChangePassword = false; }
+      saveUsers();
+      closePwModal();
+      showToast("Password changed.");
+      if (can("manageUsers")) showPortalStatus(`Password changed for ${currentUser.username}.`, "ok");
     });
 
     document.getElementById("loginForm")?.addEventListener("submit", async (e) => {
@@ -4934,20 +5670,28 @@
         showPortalStatus(`Username "${username}" is already used.`, "err");
         return;
       }
-      users.push({ id: "user-" + Date.now(), name, username, role: ROLE_DEFS[role] ? role : "LRS", passwordHash: await hashPassword(password), createdAt: new Date().toISOString() });
+      users.push({ id: "user-" + Date.now(), name, username, role: ROLE_DEFS[role] ? role : "LRS", passwordHash: await hashPassword(password), mustChangePassword: true, createdAt: new Date().toISOString() });
       saveUsers();
       e.target.reset();
       renderUsers();
       showPortalStatus(`Added ${name} as ${role}.`, "ok");
     });
 
+    // Offline cache and home-screen install (needs HTTPS or localhost).
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch((error) => console.warn("Offline cache not available:", error));
+      });
+    }
+
     // Init
-    try { localStorage.removeItem(STORAGE_ARCHIVE); } catch (error) { console.warn("Archive cleanup skipped:", error); }
+    if (purgeExpiredArchive()) saveData();
     runCommissioningSweep();
     renderInventory();
     renderHistory();
     renderCadets();
     renderBins();
+    renderArchive();
     generateBarcode();
     initAuth();
   </script>
