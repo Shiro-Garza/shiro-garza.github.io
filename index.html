@@ -963,12 +963,28 @@
         <h2>Scan Mode</h2>
         <div class="mode-group">
           <button class="mode-btn active" data-mode="LOOKUP">LOOKUP</button>
-          <button class="mode-btn" data-mode="IN">+ IN</button>
-          <button class="mode-btn" data-mode="OUT">- OUT</button>
-          <button class="mode-btn" data-mode="SHIPMENT">SHIPMENT</button>
+          <button class="mode-btn" data-mode="IN" title="Turn in a checked-out item for a cadet">+ IN · Turn In</button>
+          <button class="mode-btn" data-mode="OUT" title="Check out an item to a cadet">- OUT · Check Out</button>
+          <button class="mode-btn" data-mode="SHIPMENT" title="Receive a shipment into stock and bins">SHIPMENT</button>
         </div>
+        <div id="cadetScanRow" class="row" style="display:none;">
+          <select id="scanCadetSelect" class="grow" aria-label="Cadet for check in or check out">
+            <option value="">Select cadet...</option>
+          </select>
+          <select id="scanKindSelect" aria-label="Issued or borrowed">
+            <option value="issued">Issued</option>
+            <option value="borrowed">Borrowed</option>
+          </select>
+          <input id="scanQtyInput" type="number" min="1" value="1" style="width:80px" aria-label="Quantity for check in or check out" />
+        </div>
+        <p id="cadetScanHint" class="small-note" style="display:none;"></p>
         <div id="shipmentRefRow" class="row" style="display:none;">
           <input id="shipmentRef" class="grow" type="text" aria-label="Shipment reference" placeholder="Shipment / PO / packing slip reference (optional)" />
+        </div>
+        <div id="shipmentActionsRow" class="row" style="display:none; align-items:center;">
+          <button id="shipmentAddItemBtn" class="btn secondary" type="button">+ Add Shipment Item</button>
+          <button id="shipmentAddBinBtn" class="btn secondary" type="button">+ Add Shipment Bin</button>
+          <span class="small-note">Scan a known item to add +1 to stock and its bin. Scan a new barcode to add a new item. Use the buttons for the first setup or a new shipment.</span>
         </div>
 
         <div class="row">
@@ -1146,7 +1162,35 @@
         </h2>
         <p class="small-note">Import a CSV with name, AS level and commission date. AS levels advance automatically every school year (Aug 1). Cadets are removed, with their issued uniform items, once their commission date arrives.</p>
         <div id="cadetStatus" class="status-box" style="display:none"></div>
-        <div id="cadetList" class="catalog-grid"></div>
+        <div class="inv-filter-bar">
+          <button id="cadetFilterToggleBtn" class="btn secondary inv-filter-toggle" type="button" aria-expanded="false" aria-controls="cadetFilterPanel">
+            Filters <span id="cadetActiveFilterCount" class="filter-count" hidden></span>
+          </button>
+        </div>
+        <div class="inv-layout">
+          <aside id="cadetFilterPanel" class="inv-filters" aria-label="Cadet filters">
+            <div class="inv-filter-head">
+              <span class="inv-filter-title">Filters</span>
+              <button id="cadetClearFiltersBtn" class="filter-clear-link" type="button" style="display:none;">Clear all</button>
+              <button id="cadetFilterCloseBtn" class="inv-filter-close" type="button" aria-label="Close filters">×</button>
+            </div>
+            <details class="inv-filter-section" open>
+              <summary>AS Level</summary>
+              <div class="inv-filter-group" role="group" aria-label="AS level filters">
+                <button type="button" class="inv-filter cadet-filter" data-level="100" aria-pressed="false">AS 100</button>
+                <button type="button" class="inv-filter cadet-filter" data-level="200" aria-pressed="false">AS 200</button>
+                <button type="button" class="inv-filter cadet-filter" data-level="300" aria-pressed="false">AS 300</button>
+                <button type="button" class="inv-filter cadet-filter" data-level="400" aria-pressed="false">AS 400</button>
+                <button type="button" class="inv-filter cadet-filter" data-level="none" aria-pressed="false">No AS level</button>
+              </div>
+            </details>
+            <div class="inv-filter-foot">
+              <button id="cadetFilterDoneBtn" class="btn" type="button">Done</button>
+            </div>
+          </aside>
+          <div id="cadetList" class="catalog-grid"></div>
+        </div>
+        <div id="cadetFilterBackdrop" class="inv-filter-backdrop" hidden></div>
       </div>
     </section>
 
@@ -1402,6 +1446,14 @@
       return !!currentUser && !!ROLE_DEFS[currentUser.role]?.permissions.includes(permission);
     }
 
+    function canUseMode(mode) {
+      if (mode === "LOOKUP") return !!currentUser;
+      if (mode === "IN") return can("return");
+      if (mode === "OUT") return can("issue");
+      if (mode === "SHIPMENT") return can("receive");
+      return false;
+    }
+
     async function hashPassword(password) {
       const data = new TextEncoder().encode("barcodeops:" + password);
       if (window.crypto?.subtle) {
@@ -1513,6 +1565,7 @@
     }
     // Inventory filter chips: OR within a group, AND between the groups; an empty group does not restrict.
     let inventoryFilters = { type: new Set(), gender: new Set(), item: new Set(), size: emptySizeState() };
+    let cadetFilters = { level: new Set() };
 
     // Free-text uniform/category value -> type ("" when empty).
     function normalizeTypeValue(value) {
@@ -1859,6 +1912,7 @@
     let activeBinId = null;
     let scanMode = "LOOKUP";
     let editingOriginalBarcode = null;
+    let shipmentItemMode = false;
 
     let html5QrCode = null;
     let isScanning = false;
@@ -2235,11 +2289,37 @@
     }
 
     // ---- Scan handling ----
+    function findBinByLocation(location) {
+      const loc = String(location || "").trim();
+      if (!loc) return null;
+      return bins.find((b) => b.name.toLowerCase() === loc.toLowerCase() || normalizeCode(b.barcode) === normalizeCode(loc)) || null;
+    }
+
+    // Bin that holds stock for this item, preferring the bin named by the item location.
+    function findBinForItem(item) {
+      const locationBin = findBinByLocation(item.location);
+      if (locationBin && (Number((locationBin.contents || {})[item.barcode]) || 0) > 0) return locationBin;
+      return bins.find((b) => (Number((b.contents || {})[item.barcode]) || 0) > 0) || locationBin || null;
+    }
+
+    function findOrCreateBinForShipment(location) {
+      const existing = findBinByLocation(location);
+      if (existing) return { bin: existing, created: false };
+      const loc = String(location || "").trim();
+      if (!loc) return { bin: null, created: false };
+      let base = "BIN-" + loc.toUpperCase().replace(/[^A-Z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+      if (base === "BIN-") base = "BIN-" + Date.now();
+      let barcode = base;
+      for (let n = 2; bins.some((b) => normalizeCode(b.barcode) === normalizeCode(barcode)); n++) barcode = `${base}-${n}`;
+      const bin = { id: "bin-" + Date.now() + "-" + Math.floor(Math.random() * 1000), name: loc, barcode, contents: {} };
+      bins.push(bin);
+      return { bin, created: true };
+    }
+
     function handleScan(rawCode) {
       const code = String(rawCode || "").trim();
       if (!code) return;
-      const modePermission = scanMode === "OUT" ? "stockOut" : (scanMode === "IN" || scanMode === "SHIPMENT") ? "receive" : "lookup";
-      if (!can(modePermission)) {
+      if (!canUseMode(scanMode)) {
         setStatus("Your role cannot use this scan mode. Use LOOKUP mode.", "err");
         return;
       }
@@ -2261,35 +2341,100 @@
 
       const item = findItemByCode(code);
       if (!item) {
+        if (scanMode === "IN" || scanMode === "OUT") {
+          setStatus(`Unknown barcode: <strong>${escapeHtml(code)}</strong>. No item found, so nothing was checked ${scanMode === "IN" ? "in" : "out"}.`, "err");
+          return;
+        }
         if (!can("manageItems")) {
           setStatus(`Unknown barcode: <strong>${escapeHtml(code)}</strong>. Your role cannot add items. Contact LRS or Admin.`, "err");
           return;
         }
-        setStatus(`Unknown barcode: <strong>${escapeHtml(code)}</strong>. Add its details below.`, "err");
+        setStatus(scanMode === "SHIPMENT" ? `New shipment barcode: <strong>${escapeHtml(code)}</strong>. Add its details below.` : `Unknown barcode: <strong>${escapeHtml(code)}</strong>. Add its details below.`, "err");
         if (html5QrCode && isScanning) {
           try { html5QrCode.pause(true); } catch (error) { console.warn("Scanner pause warning:", error); }
         }
-        openModal(null, code);
+        openModal(null, code, scanMode === "SHIPMENT");
         return;
       }
 
+      const svc = currentUser ? currentUser.name : "System";
+      let binName = "";
+
       if (scanMode === "SHIPMENT") {
         const ref = (document.getElementById("shipmentRef")?.value || "").trim();
+        const assignedBin = findBinByLocation(item.location);
         item.qty += 1;
-        addLog("SHIPMENT IN", code, displayName(item), "+1", ref ? `Ref: ${ref}` : "");
-        setStatus(`<strong>+1 SHIPMENT IN:</strong> ${escapeHtml(displayName(item))} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong>${ref ? ` · Ref: ${escapeHtml(ref)}` : ""}`, "ok");
-      } else if (scanMode === "IN") {
-        item.qty += 1;
-        addLog("IN", code, displayName(item), "+1");
-        setStatus(`<strong>+1 IN:</strong> ${escapeHtml(displayName(item))} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong>`, "ok");
-      } else if (scanMode === "OUT") {
-        if (item.qty > 0) {
-          item.qty -= 1;
-          addLog("OUT", code, displayName(item), "-1");
-          setStatus(`<strong>-1 OUT:</strong> ${escapeHtml(displayName(item))} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong>`, "ok");
+        if (assignedBin) {
+          assignedBin.contents = assignedBin.contents || {};
+          assignedBin.contents[item.barcode] = (Number(assignedBin.contents[item.barcode]) || 0) + 1;
+          binName = assignedBin.name;
         } else {
-          addLog("OUT (0)", code, displayName(item), "0");
-          setStatus(`<strong>Out of stock:</strong> ${escapeHtml(displayName(item))} is already at Qty 0.`, "err");
+          binName = item.location || "no bin";
+        }
+        addLog("SHIPMENT IN", code, displayName(item), "+1", `Ref: ${ref || "—"} · Bin: ${binName}; received by ${svc}`);
+        setStatus(`<strong>+1 SHIPMENT IN:</strong> ${escapeHtml(displayName(item))} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong> · Bin: ${escapeHtml(binName)}${ref ? ` · Ref: ${escapeHtml(ref)}` : ""}`, "ok");
+      } else if (scanMode === "OUT" || scanMode === "IN") {
+        const cadetId = document.getElementById("scanCadetSelect")?.value || "";
+        const c = cadets.find((x) => x.id === cadetId);
+        if (!c) {
+          setStatus(`Select a cadet in the scanner panel before scanning to check ${scanMode === "IN" ? "in" : "out"}.`, "err");
+          return;
+        }
+        const qty = Math.max(1, parseInt(document.getElementById("scanQtyInput")?.value, 10) || 1);
+        const kind = document.getElementById("scanKindSelect")?.value === "borrowed" ? "borrowed" : "issued";
+
+        if (scanMode === "OUT") {
+          const sourceBin = findBinForItem(item);
+          if (sourceBin) {
+            const inBin = Number((sourceBin.contents || {})[item.barcode]) || 0;
+            if (inBin < qty) { setStatus(`<strong>Not enough stock</strong> in bin ${escapeHtml(sourceBin.name)} for ${escapeHtml(displayName(item))}.`, "err"); return; }
+            if (Number(item.qty) < qty) { setStatus(`<strong>Not enough stock</strong> of ${escapeHtml(displayName(item))}.`, "err"); return; }
+            sourceBin.contents[item.barcode] = inBin - qty;
+            item.qty -= qty;
+            binName = sourceBin.name;
+          } else {
+            if (Number(item.qty) < qty) { setStatus(`<strong>Not enough stock</strong> of ${escapeHtml(displayName(item))}.`, "err"); return; }
+            item.qty -= qty;
+            binName = item.location || "no bin";
+          }
+          issued.push({
+            cadetId: c.id,
+            cadetName: c.name,
+            barcode: item.barcode,
+            itemName: displayName(item),
+            qty,
+            kind,
+            issuedAt: new Date().toISOString(),
+            operator: svc,
+            binId: sourceBin ? sourceBin.id : null
+          });
+          addLog(kind === "borrowed" ? "BORROW" : "ISSUE", item.barcode, `${displayName(item)} → ${c.name}`, `-${qty}`, `Check out (${kind}) to ${c.name} from bin ${binName}; serviced by ${svc}; qty ${qty}`);
+          setStatus(`<strong>CHECK OUT (${kind.toUpperCase()}):</strong> ${escapeHtml(displayName(item))} × ${qty} → ${escapeHtml(c.name)} · Bin: ${escapeHtml(binName)} · Serviced by: ${escapeHtml(svc)}`, "ok");
+        } else {
+          const matches = issued.filter((x) => x.cadetId === c.id && normalizeCode(x.barcode) === normalizeCode(item.barcode));
+          if (!matches.length) {
+            setStatus(`<strong>No checked-out item:</strong> ${escapeHtml(displayName(item))} is not out to ${escapeHtml(c.name)}.`, "err");
+            return;
+          }
+          const record = matches.find((x) => (x.kind === "borrowed" ? "borrowed" : "issued") === kind) || matches[0];
+          if (qty > (Number(record.qty) || 0)) {
+            setStatus(`<strong>Only ${escapeHtml(record.qty)} out</strong> to ${escapeHtml(c.name)}. Enter that quantity or less.`, "err");
+            return;
+          }
+          const recordKind = record.kind === "borrowed" ? "borrowed" : "issued";
+          const destBin = (record.binId ? bins.find((b) => b.id === record.binId) : null) || findBinByLocation(item.location);
+          if (destBin) {
+            destBin.contents = destBin.contents || {};
+            destBin.contents[item.barcode] = (Number(destBin.contents[item.barcode]) || 0) + qty;
+            binName = destBin.name;
+          } else {
+            binName = item.location || "no bin";
+          }
+          item.qty += qty;
+          if (qty >= (Number(record.qty) || 0)) issued = issued.filter((x) => x !== record);
+          else record.qty -= qty;
+          addLog("RETURN", item.barcode, `${displayName(item)} ← ${c.name}`, `+${qty}`, `Turned in (${recordKind}) by ${c.name} into bin ${binName}; serviced by ${svc}; qty ${qty}`);
+          setStatus(`<strong>CHECK IN (${recordKind.toUpperCase()}):</strong> ${escapeHtml(displayName(item))} × ${qty} ← ${escapeHtml(c.name)} · Into bin: ${escapeHtml(binName)} · Serviced by: ${escapeHtml(svc)}`, "ok");
         }
       } else {
         addLog("LOOKUP", code, displayName(item), "0");
@@ -2299,19 +2444,11 @@
         );
       }
 
-      if (scanMode === "IN" || scanMode === "OUT" || scanMode === "SHIPMENT") {
-        const assignedBin = bins.find((b) => b.name === item.location || normalizeCode(b.barcode) === normalizeCode(item.location));
-        if (assignedBin) {
-          assignedBin.contents = assignedBin.contents || {};
-          const current = assignedBin.contents[item.barcode] || 0;
-          const inbound = scanMode === "IN" || scanMode === "SHIPMENT";
-          assignedBin.contents[item.barcode] = inbound ? current + 1 : Math.max(0, current - 1);
-        }
-      }
       saveData();
       renderInventory();
       renderHistory();
       renderBins();
+      renderCadets();
     }
 
     function addLog(action, code, name, delta, notes = "") {
@@ -2474,11 +2611,12 @@
       if (el && document.contains(el) && typeof el.focus === "function") el.focus();
     }
 
-    function openModal(item = null, prefillCode = "") {
+    function openModal(item = null, prefillCode = "", asShipment = false) {
       const modal = document.getElementById("itemModal");
       if (!modal.classList.contains("open")) rememberFocus();
       editingOriginalBarcode = item ? item.barcode : null;
-      document.getElementById("modalTitle").textContent = item ? "Edit Item" : "Quick-Add Item";
+      shipmentItemMode = !!asShipment && !item;
+      document.getElementById("modalTitle").textContent = item ? "Edit Item" : shipmentItemMode ? "Add Shipment Item" : "Quick-Add Item";
       document.getElementById("fBarcode").value = item ? item.barcode : prefillCode;
       document.getElementById("fAliases").value = item ? (item.aliases || []).join(", ") : "";
       document.getElementById("fName").value = item ? item.name : "";
@@ -2496,6 +2634,7 @@
       const wasOpen = document.getElementById("itemModal").classList.contains("open");
       document.getElementById("itemModal").classList.remove("open");
       editingOriginalBarcode = null;
+      shipmentItemMode = false;
       if (wasOpen) restoreFocus();
       if (html5QrCode && isScanning) {
         try { html5QrCode.resume(); } catch (error) { console.warn("Scanner resume warning:", error); }
@@ -2541,12 +2680,47 @@
     // School year the cadet cards were last rendered for; a change means AS levels have moved on.
     let renderedSchoolYear = null;
 
+    function cadetLevelKey(c, now = new Date()) {
+      const level = currentAsLevel(c, now);
+      return level === null ? "none" : String(level);
+    }
+
+    function syncCadetFilterUi() {
+      document.querySelectorAll(".cadet-filter").forEach((btn) => {
+        const on = cadetFilters.level.has(btn.dataset.level);
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      const count = cadetFilters.level.size;
+      const badge = document.getElementById("cadetActiveFilterCount");
+      if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
+      const clearBtn = document.getElementById("cadetClearFiltersBtn");
+      if (clearBtn) clearBtn.style.display = count ? "" : "none";
+    }
+
+    function toggleCadetFilter(level) {
+      if (!level) return;
+      if (cadetFilters.level.has(level)) cadetFilters.level.delete(level);
+      else cadetFilters.level.add(level);
+      renderCadets();
+    }
+
+    function renderScanCadetOptions() {
+      const sel = document.getElementById("scanCadetSelect");
+      if (!sel) return;
+      const prev = sel.value;
+      const sorted = [...cadets].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" }));
+      sel.innerHTML = '<option value="">Select cadet...</option>' + sorted.map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`).join("");
+      sel.value = cadets.some((c) => c.id === prev) ? prev : "";
+    }
+
     function renderCadets() {
       const host = document.getElementById("cadetList");
       if (!host) return;
       const now = new Date();
       renderedSchoolYear = schoolYearStart(now);
-      document.getElementById("cadetCount").textContent = String(cadets.length);
+      renderScanCadetOptions();
+      syncCadetFilterUi();
       const sorted = [...cadets].sort((a, b) => {
         const la = currentAsLevel(a, now);
         const lb = currentAsLevel(b, now);
@@ -2555,7 +2729,9 @@
         if (la !== lb) return la - lb;
         return String(a.name || "").localeCompare(String(b.name || ""), undefined, { sensitivity: "base" });
       });
-      host.innerHTML = sorted.length ? sorted.map((c) => {
+      const filtered = sorted.filter((c) => !cadetFilters.level.size || cadetFilters.level.has(cadetLevelKey(c, now)));
+      document.getElementById("cadetCount").textContent = cadetFilters.level.size ? `${filtered.length} of ${cadets.length}` : String(filtered.length);
+      host.innerHTML = filtered.length ? filtered.map((c) => {
         const level = currentAsLevel(c, now);
         const gear = issued.filter((x) => x.cadetId === c.id);
         const gearList = gear.length
@@ -2578,7 +2754,7 @@
             </div>` : ""}
           </div>
         `;
-      }).join("") : '<div class="empty-state">No active cadets added.</div>';
+      }).join("") : (cadets.length ? '<div class="empty-state">No cadets match your AS level filter.</div>' : '<div class="empty-state">No active cadets added.</div>');
     }
 
     function renderBins() {
@@ -2597,6 +2773,7 @@
             <div class="section-actions" style="margin-top:10px">
               <button class="btn" type="button" data-action="open-bin" data-id="${escapeHtml(b.id)}">Open Bin</button>
               ${can("generate") ? `<button class="btn secondary" type="button" data-action="print-bin" data-id="${escapeHtml(b.id)}">Label</button>` : ""}
+              ${can("deleteItems") ? `<button class="btn danger" type="button" data-action="delete-bin" data-id="${escapeHtml(b.id)}">Delete</button>` : ""}
             </div>
           </div>
         `;
@@ -2894,6 +3071,22 @@
     window.openBin = (id) => {
       activeBinId = id;
       document.querySelector('[data-tab="bins"]').click();
+      renderBinDetail();
+    };
+
+    window.deleteBin = (id) => {
+      if (!can("deleteItems")) { alert("Only an Admin can delete bins."); return; }
+      const b = bins.find((x) => x.id === id);
+      if (!b) return;
+      const units = Object.values(b.contents || {}).reduce((a, n) => a + (Number(n) || 0), 0);
+      const note = units ? ` It holds ${units} item units. Item stock and totals stay the same.` : "";
+      if (!confirm(`Delete bin ${b.name} (${b.barcode})?${note}`)) return;
+      bins = bins.filter((x) => x.id !== id);
+      if (activeBinId === id) activeBinId = null;
+      addLog("DELETE BIN", b.barcode, b.name, "Deleted", units ? `${units} units were in the bin` : "");
+      saveExtended();
+      renderInventory();
+      renderBins();
       renderBinDetail();
     };
 
@@ -3501,15 +3694,30 @@
     });
 
     function syncShipmentRefRow() {
+      const shipmentOn = scanMode === "SHIPMENT" && canUseMode("SHIPMENT");
       const row = document.getElementById("shipmentRefRow");
-      if (row) row.style.display = scanMode === "SHIPMENT" && can("receive") ? "" : "none";
+      if (row) row.style.display = shipmentOn ? "" : "none";
+      const actionsRow = document.getElementById("shipmentActionsRow");
+      if (actionsRow) actionsRow.style.display = shipmentOn ? "" : "none";
+      const checkOn = (scanMode === "IN" || scanMode === "OUT") && (canUseMode("IN") || canUseMode("OUT"));
+      const cadetRow = document.getElementById("cadetScanRow");
+      if (cadetRow) cadetRow.style.display = checkOn ? "" : "none";
+      if (checkOn) renderScanCadetOptions();
+      const hint = document.getElementById("cadetScanHint");
+      if (hint) {
+        hint.textContent = checkOn
+          ? (scanMode === "OUT"
+            ? "Select a cadet, pick Issued or Borrowed, then scan the item barcode. Stock leaves the bin and goes to the cadet."
+            : "Select a cadet, pick Issued or Borrowed, then scan the item barcode. The item goes back into its bin and stock.")
+          : "";
+        hint.style.display = checkOn ? "" : "none";
+      }
     }
 
     document.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const mode = btn.dataset.mode;
-        const allowed = mode === "LOOKUP" || (mode === "OUT" ? can("stockOut") : can("receive"));
-        if (!allowed) { setStatus("Your role cannot use this scan mode. Use LOOKUP mode.", "err"); return; }
+        if (!canUseMode(mode)) { setStatus("Your role cannot use this scan mode. Use LOOKUP mode.", "err"); return; }
         document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         scanMode = mode;
@@ -3567,6 +3775,59 @@
       inventoryFilters = { type: new Set(), gender: new Set(), item: new Set(), size: emptySizeState() };
       document.querySelectorAll(".inv-filter-section").forEach((section) => { section.open = true; });
       renderInventory();
+    });
+
+    // Cadet AS-level filters use the same sidebar / drawer pattern as inventory.
+    document.querySelectorAll(".cadet-filter").forEach((btn) => {
+      btn.addEventListener("click", () => toggleCadetFilter(btn.dataset.level));
+    });
+    document.getElementById("cadetClearFiltersBtn")?.addEventListener("click", () => {
+      cadetFilters = { level: new Set() };
+      document.querySelectorAll("#cadetFilterPanel .inv-filter-section").forEach((section) => { section.open = true; });
+      renderCadets();
+    });
+    const cadetFilterToggleBtn = document.getElementById("cadetFilterToggleBtn");
+    const cadetFilterPanel = document.getElementById("cadetFilterPanel");
+    const cadetFilterBackdrop = document.getElementById("cadetFilterBackdrop");
+    const cadetFilterLayout = window.matchMedia("(max-width: 899px)");
+    function setCadetFilterPanelOpen(open) {
+      if (!cadetFilterPanel || !cadetFilterToggleBtn) return;
+      cadetFilterPanel.hidden = !open;
+      cadetFilterToggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      const drawer = open && cadetFilterLayout.matches;
+      if (cadetFilterBackdrop) cadetFilterBackdrop.hidden = !drawer;
+      document.body.classList.toggle("filter-drawer-open", drawer);
+    }
+    if (cadetFilterPanel && cadetFilterToggleBtn) {
+      setCadetFilterPanelOpen(!cadetFilterLayout.matches);
+      cadetFilterLayout.addEventListener("change", (e) => setCadetFilterPanelOpen(!e.matches));
+      cadetFilterToggleBtn.addEventListener("click", () => setCadetFilterPanelOpen(true));
+      document.getElementById("cadetFilterCloseBtn")?.addEventListener("click", () => setCadetFilterPanelOpen(false));
+      document.getElementById("cadetFilterDoneBtn")?.addEventListener("click", () => setCadetFilterPanelOpen(false));
+      cadetFilterBackdrop?.addEventListener("click", () => setCadetFilterPanelOpen(false));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && cadetFilterLayout.matches && !cadetFilterPanel.hidden) setCadetFilterPanelOpen(false);
+      });
+    }
+
+    document.getElementById("shipmentAddItemBtn")?.addEventListener("click", () => {
+      if (!can("receive")) { alert("Your role cannot receive shipments."); return; }
+      openModal(null, "", true);
+    });
+    document.getElementById("shipmentAddBinBtn")?.addEventListener("click", () => {
+      if (!can("manageBins")) { alert("Your role cannot add bins."); return; }
+      const ref = (document.getElementById("shipmentRef")?.value || "").trim();
+      const name = prompt("New bin name for this shipment (e.g. A1-03):");
+      if (!name?.trim()) return;
+      const barcode = prompt("Unique bin barcode:", `BIN-${name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, "-")}`);
+      if (!barcode?.trim()) return;
+      if (bins.some((b) => normalizeCode(b.barcode) === normalizeCode(barcode.trim()))) { alert("That bin barcode already exists."); return; }
+      const bin = { id: "bin-" + Date.now(), name: name.trim(), barcode: barcode.trim(), contents: {} };
+      bins.push(bin);
+      const svc = currentUser ? currentUser.name : "System";
+      addLog("SHIPMENT BIN", bin.barcode, bin.name, "Added", `New bin from shipment${ref ? ` · Ref: ${ref}` : ""}; added by ${svc}`);
+      saveExtended();
+      setStatus(`<strong>SHIPMENT BIN:</strong> ${escapeHtml(bin.name)} (${escapeHtml(bin.barcode)}) added.`, "ok");
     });
     // Desktop uses a sidebar; phones and tablets use a slide-over filter drawer.
     const filterToggleBtn = document.getElementById("filterToggleBtn");
@@ -3628,6 +3889,7 @@
       else if (action === "commission-cadet") window.commissionNow(id);
       else if (action === "open-bin") window.openBin(id);
       else if (action === "print-bin") window.printBin(id);
+      else if (action === "delete-bin") window.deleteBin(id);
       else if (action === "checkin-cadet") window.checkInCadet(id);
       else if (action === "reset-password") window.resetUserPassword(id);
       else if (action === "delete-user") window.deleteUser(id);
@@ -3672,6 +3934,41 @@
       const itemTypeValue = document.getElementById("fItemType").value;
       const itemType = ITEM_TYPES.includes(itemTypeValue) ? itemTypeValue : "";
       const gender = normalizeGenderValue(document.getElementById("fGender").value);
+
+      if (shipmentItemMode) {
+        if (!can("receive")) { closeModal(); return; }
+        const ref = (document.getElementById("shipmentRef")?.value || "").trim();
+        const receivedQty = Math.max(1, qty);
+        let saved = findItemByCode(barcode);
+        if (saved) {
+          saved.aliases = Array.from(new Set([...(saved.aliases || []), ...aliases]));
+          if (name) saved.name = name;
+          if (size) saved.size = size;
+          if (location) saved.location = location;
+          if (type) saved.type = type;
+          if (gender) saved.gender = gender;
+          if (itemType) saved.itemType = itemType;
+          saved.qty = (Number(saved.qty) || 0) + receivedQty;
+        } else {
+          saved = { barcode, aliases, name, type, gender, itemType, size, location, qty: receivedQty, extra: {} };
+          items.push(saved);
+        }
+        const { bin: targetBin, created } = findOrCreateBinForShipment(location || saved.location);
+        if (targetBin) {
+          targetBin.contents = targetBin.contents || {};
+          targetBin.contents[saved.barcode] = (Number(targetBin.contents[saved.barcode]) || 0) + receivedQty;
+        }
+        const svc = currentUser ? currentUser.name : "System";
+        addLog("SHIPMENT IN", saved.barcode, displayName(saved), `+${receivedQty}`, `Ref: ${ref || "—"} · Bin: ${targetBin ? targetBin.name : "—"}${created ? " (new bin)" : ""}; received by ${svc}`);
+        if (created && targetBin) addLog("SHIPMENT BIN", targetBin.barcode, targetBin.name, "Added", `New bin from shipment${ref ? ` · Ref: ${ref}` : ""}; added by ${svc}`);
+        saveExtended();
+        renderInventory();
+        renderBins();
+        renderHistory();
+        closeModal();
+        setStatus(`<strong>SHIPMENT IN +${receivedQty}:</strong> ${escapeHtml(displayName(saved))} (${escapeHtml(saved.barcode)}) · Bin: ${escapeHtml(targetBin ? targetBin.name : "—")} · Qty: <strong>${saved.qty}</strong>`, "ok");
+        return;
+      }
 
       if (editingOriginalBarcode) {
         const idx = items.findIndex((i) => i.barcode === editingOriginalBarcode);
@@ -3798,14 +4095,15 @@
 
       document.querySelectorAll(".mode-btn").forEach((btn) => {
         const mode = btn.dataset.mode;
-        const allowed = mode === "LOOKUP" || (mode === "OUT" ? can("stockOut") : can("receive"));
+        const allowed = canUseMode(mode);
         btn.style.display = allowed ? "" : "none";
         btn.disabled = !allowed;
         if (!allowed) btn.classList.remove("active");
       });
       const lookupBtn = document.querySelector('.mode-btn[data-mode="LOOKUP"]');
-      if (scanMode !== "LOOKUP" && !(scanMode === "OUT" ? can("stockOut") : can("receive"))) {
+      if (!canUseMode(scanMode)) {
         scanMode = "LOOKUP";
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
         if (lookupBtn) lookupBtn.classList.add("active");
       }
       syncShipmentRefRow();
