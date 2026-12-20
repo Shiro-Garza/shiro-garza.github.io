@@ -421,6 +421,7 @@
     .inv-qty { display: flex; align-items: baseline; gap: 0.4rem; margin: 0.5rem 0; }
     .inv-qty-num { font-family: 'Orbitron', sans-serif; font-size: 2rem; font-weight: 700; color: var(--navy); line-height: 1; }
     .inv-qty-label { font-size: 0.78rem; color: var(--muted); }
+    .inv-owned { font-size: 0.78rem; color: var(--muted); margin: -0.2rem 0 0.4rem; }
     .inv-details { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.6rem; padding-top: 0.4rem; border-top: 1px solid var(--border); }
     .inv-details summary { cursor: pointer; color: var(--navy); font-weight: 500; }
     .inv-details .meta { margin-top: 0.4rem; line-height: 1.6; word-break: break-word; }
@@ -1165,11 +1166,22 @@
         const extraLines = Object.entries(item.extra || {})
           .map(([k, v]) => `<br>${escapeHtml(k)}: ${escapeHtml(v)}`)
           .join("");
+        // "Owned X · Out Y" only when both counts came in with the import (matched by normalised header name).
+        const extraByKey = (key) => {
+          const hit = Object.entries(item.extra || {}).find(([k]) => csvHeaderKey(k) === key);
+          return hit ? hit[1] : undefined;
+        };
+        const owned = extraByKey("totalowned");
+        const outCount = extraByKey("currentlyout");
+        const ownedLine = owned !== undefined && outCount !== undefined
+          ? `<div class="inv-owned">Owned ${escapeHtml(owned)} · Out ${escapeHtml(outCount)}</div>`
+          : "";
         return `
         <div class="catalog-card">
           <span class="pill">${inStock ? "IN STOCK" : "OUT OF STOCK"}</span>
           <h3>${escapeHtml(displayName(item))}</h3>
-          <div class="inv-qty"><span class="inv-qty-num">${escapeHtml(item.qty)}</span><span class="inv-qty-label">in stock</span></div>
+          <div class="inv-qty"><span class="inv-qty-num">${escapeHtml(item.qty)}</span><span class="inv-qty-label">available</span></div>
+          ${ownedLine}
           <details class="inv-details">
             <summary>Details</summary>
             <div class="meta">Barcode: ${escapeHtml(item.barcode)}<br>Aliases: ${escapeHtml((item.aliases || []).join(", ") || "—")}<br>Bin: ${escapeHtml(item.location || "Unassigned")}${extraLines}</div>
@@ -1722,32 +1734,52 @@
     }
 
     // Header aliases after normalising (lowercase, letters and digits only).
+    // Quantity headers are not listed here: csvCountTier() ranks them, and only the best one becomes qty.
     const CSV_FIELD_ALIASES = {
       name: ["name", "itemname", "item", "description", "itemdescription", "nomenclature"],
-      size: ["size", "itemsize"],
-      qty: ["qty", "quantity", "count", "onhand", "stock", "instock", "inventory", "total"],
+      size: ["size", "itemsize", "sizesavailable"],
       barcode: ["barcode", "upc", "sku", "nsn", "niin", "code", "itemid"],
       aliases: ["aliases", "alias", "altbarcodes"],
       location: ["location", "bin", "shelf"]
     };
 
+    // Values in a size column that name a size table or say there is no size: kept in extra, never as item.size.
+    const CSV_NOT_SIZE = /size table|^n\/a$|^none$|^-+$|^#n\/a$/i;
+    // Junk cells from spreadsheet exports: ignored entirely.
+    const CSV_JUNK_CELL = /^(#N\/A|#REF!|#VALUE!|\(\)\s*[—–-]?)$/i;
+    // Largest plausible on-hand quantity; anything above is a bad quantity.
+    const CSV_QTY_MAX = 1000000;
+
     function csvHeaderKey(h) {
       return String(h ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
     }
 
-    // Quantity headers that are not caught by the qty/quantity prefix or the onhand/instock/available patterns.
-    const CSV_QTY_EXACT = new Set(["qoh", "count", "stock", "total", "inventory"]);
     // Quantity-like words that describe something else (unit of measure, price, value), never the count.
     const CSV_QTY_EXCLUDE = /unit|uom|price|cost|value/;
 
-    // Maps a header to a field: exact alias first, then pattern rules for quantity headers.
+    // Priority of a count-like header: 1 available / on hand, 2 qty / quantity, 3 count / stock / total / total owned.
+    // Returns 0 when the header is not a quantity at all. "Avalible" is accepted as a misspelling of "available".
+    function csvCountTier(key) {
+      if (!key || /size/.test(key) || CSV_QTY_EXCLUDE.test(key)) return 0;
+      if (/avail|avalible|onhand|instock/.test(key)) return 1;
+      if (/^(qty|quantity|qoh)/.test(key)) return 2;
+      if (/^(count|stock|total|totalowned|inventory)$/.test(key)) return 3;
+      return 0;
+    }
+
+    // Maps a header to a field: exact alias first, then the quantity rules.
     function csvFieldFor(header, aliasToField) {
       const key = csvHeaderKey(header);
       if (!key) return undefined;
       if (aliasToField[key]) return aliasToField[key];
-      if (CSV_QTY_EXCLUDE.test(key)) return undefined;
-      if (/^(qty|quantity)/.test(key) || /onhand|instock|available/.test(key) || CSV_QTY_EXACT.has(key)) return "qty";
+      if (csvCountTier(key)) return "qty";
       return undefined;
+    }
+
+    // A header that is junk: blank, longer than 50 characters, or the spreadsheet's "Search Column" helper.
+    function csvIsJunkHeader(h) {
+      const text = String(h ?? "").trim();
+      return !text || text.length > 50 || csvHeaderKey(text) === "searchcolumn";
     }
 
     // Writes the imported quantity into a bin that already exists (matched by name or barcode). Never creates a bin.
@@ -1783,36 +1815,87 @@
           names.forEach((n) => { aliasToField[n] = field; });
         });
 
-        // First column matching each field wins; every other column becomes "extra".
+        // Pick the quantity column: best tier wins, first column within a tier. Other count-like columns stay in extra.
         const colMap = {};
+        let qtyTier = 0;
+        header.forEach((h, idx) => {
+          if (csvIsJunkHeader(h)) return;
+          const tier = csvCountTier(csvHeaderKey(h));
+          if (tier && (!qtyTier || tier < qtyTier)) { qtyTier = tier; colMap.qty = idx; }
+        });
+        // Everything else: first column matching each field wins; unrecognised columns become "extra".
+        // Junk columns (blank or long headers, Search Column, and anything right of the first blank header
+        // that is not a recognised field) are ignored entirely.
+        const firstBlank = header.findIndex((h) => !String(h ?? "").trim());
         const extraCols = [];
         header.forEach((h, idx) => {
+          if (csvIsJunkHeader(h)) return;
           const field = csvFieldFor(h, aliasToField);
-          if (field && colMap[field] === undefined) colMap[field] = idx;
-          else extraCols.push(idx);
+          if (field === "qty") {
+            if (idx !== colMap.qty) extraCols.push(idx);
+          } else if (field && colMap[field] === undefined) {
+            colMap[field] = idx;
+          } else if (!field) {
+            if (firstBlank === -1 || idx < firstBlank) extraCols.push(idx);
+          } else {
+            extraCols.push(idx);
+          }
         });
 
-        const get = (row, field) => (colMap[field] === undefined ? "" : String(row[colMap[field]] ?? "").trim());
+        const headerName = (idx) => String(header[idx] ?? "").trim();
         const touched = new Set();
         let created = 0;
         let updated = 0;
         let skipped = 0;
+        let badQty = 0;
+        let clampedQty = 0;
 
         dataRows.forEach((row) => {
-          const name = get(row, "name");
-          if (!name) { skipped++; return; }
-
-          const size = get(row, "size");
-          const location = get(row, "location");
-          const qty = Math.max(0, parseInt(get(row, "qty"), 10) || 0);
-          const aliases = get(row, "aliases").split(/[;|]/).map((s) => s.trim()).filter(Boolean);
-          const extra = {};
-          extraCols.forEach((idx) => {
+          // Junk cells (#N/A, (), ...) count as empty.
+          const cell = (idx) => {
             const v = String(row[idx] ?? "").trim();
-            if (v) extra[String(header[idx] ?? "").trim() || `Column ${idx + 1}`] = v;
+            return CSV_JUNK_CELL.test(v) ? "" : v;
+          };
+          const get = (field) => (colMap[field] === undefined ? "" : cell(colMap[field]));
+
+          const name = get("name");
+          const id = get("barcode");
+          if (!name) {
+            // Padding rows (no name and no ID) are ignored silently; rows with an ID but no name are skipped.
+            if (id) skipped++;
+            return;
+          }
+
+          let size = get("size");
+          const extra = {};
+          if (size && CSV_NOT_SIZE.test(size)) {
+            extra[headerName(colMap.size)] = size;
+            size = "";
+          }
+          const location = get("location");
+
+          // Quantity = what is on hand. Bad values become 0; negatives clamp to 0 and keep the raw number.
+          let qty = 0;
+          const rawQty = get("qty");
+          if (rawQty !== "") {
+            const n = parseInt(rawQty, 10);
+            if (!Number.isFinite(n) || Math.abs(n) > CSV_QTY_MAX) {
+              badQty++;
+            } else if (n < 0) {
+              clampedQty++;
+              extra[`${headerName(colMap.qty)} (raw)`] = rawQty;
+            } else {
+              qty = n;
+            }
+          }
+
+          const aliases = get("aliases").split(/[;|]/).map((s) => s.trim()).filter(Boolean);
+          extraCols.forEach((idx) => {
+            const v = cell(idx);
+            if (v) extra[headerName(idx)] = v;
           });
 
-          let barcode = get(row, "barcode") || generatedBarcode(name, size);
+          let barcode = id || generatedBarcode(name, size);
           let existing = findItemByCode(barcode);
           // A barcode already used by a different name/size earlier in this file: this row is a separate item.
           if (existing && touched.has(existing) && (existing.name !== name || (existing.size || "") !== size)) {
@@ -1830,12 +1913,14 @@
             updated++;
             setBinStockFromImport(location || existing.location, existing.barcode, existing.qty);
           } else if (existing) {
+            // Re-import keyed by barcode (Item ID): update in place, drop stale "(raw)" notes from an earlier import.
+            const kept = Object.fromEntries(Object.entries(existing.extra || {}).filter(([k]) => !/ \(raw\)$/.test(k)));
             existing.name = name;
             if (colMap.size !== undefined) existing.size = size;
             if (colMap.location !== undefined) existing.location = location;
             existing.qty = qty;
             existing.aliases = Array.from(new Set([...(existing.aliases || []), ...aliases]));
-            existing.extra = { ...(existing.extra || {}), ...extra };
+            existing.extra = { ...kept, ...extra };
             touched.add(existing);
             updated++;
             setBinStockFromImport(location, existing.barcode, existing.qty);
@@ -1851,10 +1936,12 @@
         saveData();
         renderInventory();
         const imported = created + updated;
-        showInventoryStatus(
-          `Imported ${imported} rows: ${created} new, ${updated} updated, ${skipped} skipped.`,
-          imported ? "ok" : "err"
-        );
+        const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+        const parts = [`Imported ${plural(imported, "item", "items")}: ${created} new, ${updated} updated.`];
+        if (skipped) parts.push(`Skipped ${plural(skipped, "row", "rows")} without a name.`);
+        if (badQty) parts.push(`${plural(badQty, "bad quantity", "bad quantities")} (set to 0).`);
+        if (clampedQty) parts.push(`${plural(clampedQty, "item shows", "items show")} more out than owned (set to 0).`);
+        showInventoryStatus(parts.join(" "), imported ? "ok" : "err");
       };
       reader.readAsText(file);
     }
