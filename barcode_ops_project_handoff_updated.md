@@ -321,6 +321,23 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
 
 **Check status:** JavaScript syntax passes. Browser tests passed for LRS login, Cadet read-only UI, Admin tab and user creation, admin-only delete guard, cadet borrow check-out, shipment receive with reference, and check-in back to stock. Operator and notes were present in the stored log entries.
 
+### N. Full UI and performance overhaul
+
+**User request:** Do a complete overhaul to make the site run smooth and efficiently, clean up the UI, and add quality-of-life features.
+
+**Implemented in `index.html` (December 20, 2026):**
+
+- **Visual design:** Rounded cards, consistent spacing, soft shadows, clearer headings, readable product cards, larger touch targets, and a cleaner navy/orange theme. Mobile header navigation scrolls sideways and cards become one column for easier reading.
+- **Render batching:** `scheduleRender()` groups redraws into one animation frame. `saveExtended()` now saves and schedules one redraw instead of each action drawing cadets, bins, and history several times. `renderHistory` and `renderCadets` only draw the rows that match the current search.
+- **Search and cache:** Inventory and cadet searches are debounced by 100 ms. Item search text and size-filter data are cached and cleared when data is saved. The movement log keeps the latest 500 entries in memory and storage.
+- **Inventory:** Clear-search button, searched result count, stock pills colored green/red.
+- **Cadets:** Name/ID/AS level search box. **Check Out** and **Check In** on a cadet card now open the Scanner with that cadet and mode ready, instead of using browser pop-up prompts. Gear details show the checkout date.
+- **Bins:** Add Bin and Add Shipment Bin now use a modal form with an auto-suggested bin barcode. New bins are logged (`ADD BIN` or `SHIPMENT BIN`).
+- **History:** Search box, filtered entry count, and **Export CSV** for the filtered log.
+- **Modals:** Close × buttons, click-outside-to-close, and Escape support for item, cadet, and bin dialogs.
+- **Login and feedback:** Show/Hide password button, toast messages for completed actions, clearer mode help text, and keyboard shortcut `/` to focus the search box on Inventory, Cadets, Bins, or History.
+- **Check status:** JavaScript syntax passes. Browser tests passed for login, password toggle, inventory search and clear, cadet search and AS filter, cadet-card Check Out/Check In jump to Scanner, scan check-out and check-in stock updates, bin modal add, shipment bin/item add, history search, admin-only controls, and no console errors. Desktop and mobile layouts were checked with screenshots.
+
 ---
 
 ## 3. App Versions / Work Described During the Project
