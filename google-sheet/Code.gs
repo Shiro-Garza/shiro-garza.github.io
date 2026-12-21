@@ -93,8 +93,20 @@ function createStarterTabs() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const existing = {};
   ss.getSheets().forEach(function (s) { existing[String(s.getName()).trim().toLowerCase()] = true; });
+  // A sheet that already has an items table (for example a tab named "Sheet1" with Barcode and Name
+  // headers) does not need a second, empty "Items" tab.
+  let hasItemsTab = !!existing[TABLES.items.tab.toLowerCase()];
+  if (!hasItemsTab) {
+    ss.getSheets().forEach(function (s) {
+      if (hasItemsTab) return;
+      const t = readTable_(s);
+      const cols = itemCols_(t.headerKeys);
+      if (cols.barcode >= 0 && cols.name >= 0) hasItemsTab = true;
+    });
+  }
   Object.keys(TABLES).forEach(function (key) {
     const def = TABLES[key];
+    if (key === "items" && hasItemsTab) return;
     if (existing[def.tab.toLowerCase()]) return;
     const sheet = ss.insertSheet(def.tab);
     sheet.getRange(1, 1, 1, def.headers.length).setValues([def.headers]).setFontWeight("bold");
@@ -381,6 +393,46 @@ function requireSheet_(ss, name) {
   throw new Error('The sheet is missing the "' + name + '" tab. Open the Barcode Ops menu in the spreadsheet and choose "Create starter tabs", or add the tab with the right headers.');
 }
 
+// Picks the tab that holds the inventory items. The tab with the most valid item rows wins, so a
+// sheet may keep its items on a tab named "Sheet1" or another name. The "Items" tab wins a tie.
+// The Bins, Cadets, Issued, and Logs tabs are never picked for items.
+function findItemsSheet_(ss) {
+  const others = [TABLES.bins.tab, TABLES.cadets.tab, TABLES.issued.tab, TABLES.logs.tab]
+    .map(function (n) { return String(n).toLowerCase(); });
+  const candidates = [];
+  ss.getSheets().forEach(function (sheet) {
+    const name = String(sheet.getName() || "").trim();
+    const lower = name.toLowerCase();
+    if (others.indexOf(lower) !== -1) return;
+    const t = readTable_(sheet);
+    const cols = itemCols_(t.headerKeys);
+    if (cols.barcode < 0 || cols.name < 0) return;
+    const seen = {};
+    let count = 0;
+    for (let r = 0; r < t.values.length; r++) {
+      const code = textAt_(t, r, cols.barcode);
+      const label = textAt_(t, r, cols.name);
+      if (code && label && !seen[code]) { seen[code] = true; count++; }
+    }
+    candidates.push({ sheet: sheet, name: name, count: count, isDefault: lower === TABLES.items.tab.toLowerCase() });
+  });
+  if (!candidates.length) {
+    throw new Error('The sheet has no items tab with Barcode and Name headers. Open the Barcode Ops menu in the spreadsheet and choose "Create starter tabs", or add a tab named "Items".');
+  }
+  candidates.sort(function (a, b) {
+    if (b.count !== a.count) return b.count - a.count;
+    if (a.isDefault !== b.isDefault) return a.isDefault ? -1 : 1;
+    const an = a.name.toLowerCase();
+    const bn = b.name.toLowerCase();
+    return an < bn ? -1 : an > bn ? 1 : 0;
+  });
+  return candidates[0];
+}
+
+function itemsSheet_(ss) {
+  return findItemsSheet_(ss).sheet;
+}
+
 function readTable_(sheet) {
   const lastRow = sheet.getLastRow();
   const lastCol = sheet.getLastColumn();
@@ -493,7 +545,8 @@ function getAllData_() {
   ACTIVE_TZ_ = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const warnings = [];
-  const items = readItems_(ss, warnings);
+  const itemSheet = findItemsSheet_(ss);
+  const items = readItems_(ss, warnings, itemSheet);
   const bins = readBins_(ss, warnings);
   const cadets = readCadets_(ss, warnings);
   const issued = readIssued_(ss, warnings);
@@ -504,16 +557,17 @@ function getAllData_() {
     cadets: cadets,
     issued: issued,
     logs: logs,
-    meta: { app: APP_NAME, version: API_VERSION, title: ss.getName(), readAt: new Date().toISOString(), warnings: warnings }
+    meta: { app: APP_NAME, version: API_VERSION, title: ss.getName(), itemsTab: itemSheet.name, readAt: new Date().toISOString(), warnings: warnings }
   };
 }
 
-function readItems_(ss, warnings) {
-  const sheet = requireSheet_(ss, TABLES.items.tab);
+function readItems_(ss, warnings, itemSheet) {
+  const chosen = itemSheet || findItemsSheet_(ss);
+  const sheet = chosen.sheet;
   const t = readTable_(sheet);
   const cols = itemCols_(t.headerKeys);
-  if (cols.barcode < 0) throw new Error('The "Items" tab needs a Barcode column (or Item ID / Code / SKU).');
-  if (cols.name < 0) throw new Error('The "Items" tab needs a Name column (or Item Name).');
+  if (cols.barcode < 0) throw new Error('The items tab needs a Barcode column (or Item ID / Code / SKU).');
+  if (cols.name < 0) throw new Error('The items tab needs a Name column (or Item Name).');
 
   const used = {};
   Object.keys(cols).forEach(function (k) { if (cols[k] >= 0) used[cols[k]] = true; });
@@ -784,14 +838,14 @@ function validateOps_(ss, ops) {
     if (!op || typeof op !== "object" || !op.op) throw new Error("An operation is missing its type.");
     switch (op.op) {
       case "upsertItems": {
-        const t = readTable_(requireSheet_(ss, TABLES.items.tab));
+        const t = readTable_(itemsSheet_(ss));
         const c = itemCols_(t.headerKeys);
-        if (c.barcode < 0 || c.name < 0 || c.qty < 0) throw new Error('The "Items" tab needs Barcode, Name, and Qty columns.');
+        if (c.barcode < 0 || c.name < 0 || c.qty < 0) throw new Error('The items tab needs Barcode, Name, and Qty columns.');
         break;
       }
       case "deleteItems": {
-        const t = readTable_(requireSheet_(ss, TABLES.items.tab));
-        if (itemCols_(t.headerKeys).barcode < 0) throw new Error('The "Items" tab needs a Barcode column.');
+        const t = readTable_(itemsSheet_(ss));
+        if (itemCols_(t.headerKeys).barcode < 0) throw new Error('The items tab needs a Barcode column.');
         break;
       }
       case "upsertBins": {
@@ -865,7 +919,7 @@ function itemUpdates_(cols, item) {
 }
 
 function upsertItems_(ss, tz, rows, warnings) {
-  const sheet = requireSheet_(ss, TABLES.items.tab);
+  const sheet = itemsSheet_(ss);
   const t = readTable_(sheet);
   const cols = itemCols_(t.headerKeys);
   const index = {};
@@ -897,7 +951,7 @@ function upsertItems_(ss, tz, rows, warnings) {
 }
 
 function deleteItems_(ss, tz, keys) {
-  const sheet = requireSheet_(ss, TABLES.items.tab);
+  const sheet = itemsSheet_(ss);
   const t = readTable_(sheet);
   const cols = itemCols_(t.headerKeys);
   const want = {};

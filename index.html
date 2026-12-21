@@ -6422,11 +6422,13 @@
         }
         sheetApplyData(res.data);
         sheetErrorText = "";
-        const warnings = res.data && res.data.meta && Array.isArray(res.data.meta.warnings) ? res.data.meta.warnings : [];
+        const meta = res.data && res.data.meta ? res.data.meta : {};
+        const warnings = Array.isArray(meta.warnings) ? meta.warnings : [];
+        const tabNote = meta.itemsTab ? ` (items tab "${meta.itemsTab}")` : "";
         if (warnings.length) {
-          showSheetStatus("Loaded from the sheet, with notes: " + warnings.join(" "), "err");
+          showSheetStatus("Loaded from the sheet" + tabNote + ", with notes: " + warnings.join(" "), "err");
         } else if (opts.manual || opts.notice) {
-          showSheetStatus(`Loaded from the Google Sheet: ${items.length} items, ${bins.length} bins, ${cadets.length} cadets, ${issued.length} checked-out lines, ${logs.length} log rows.`, "ok");
+          showSheetStatus(`Loaded from the Google Sheet${tabNote}: ${items.length} items, ${bins.length} bins, ${cadets.length} cadets, ${issued.length} checked-out lines, ${logs.length} log rows.`, "ok");
         }
         if (opts.manual) showToast("Loaded the latest data from the sheet.");
         return { ok: true };
@@ -6510,7 +6512,8 @@
         sheetApplyData(all.data);
         const meta = all.data && all.data.meta ? all.data.meta : {};
         const notes = Array.isArray(meta.warnings) ? meta.warnings : [];
-        showSheetStatus(`Connected to "${meta.title || "Google Sheet"}". Loaded ${items.length} items, ${bins.length} bins, ${cadets.length} cadets, ${issued.length} checked-out lines, ${logs.length} log rows.` + (notes.length ? " Notes: " + notes.join(" ") : ""), notes.length ? "err" : "ok");
+        const tabNote = meta.itemsTab ? ` Items tab: "${meta.itemsTab}".` : "";
+        showSheetStatus(`Connected to "${meta.title || "Google Sheet"}".${tabNote} Loaded ${items.length} items, ${bins.length} bins, ${cadets.length} cadets, ${issued.length} checked-out lines, ${logs.length} log rows.` + (notes.length ? " Notes: " + notes.join(" ") : ""), notes.length ? "err" : "ok");
         showToast("Connected to the Google Sheet.");
       } catch (error) {
         const message = error && error.message ? error.message : String(error);

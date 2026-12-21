@@ -24,8 +24,8 @@ The backend is one Google Apps Script file: `google-sheet/Code.gs`. It is free a
 
    Replace `CHANGE_ME` with a long secret word or phrase of your choice (letters and numbers, no spaces). Keep the quotes. Click **Save**.
 5. Reload the Google Sheet tab. The menu **Barcode Ops** now appears.
-6. If the sheet is new or empty, click **Barcode Ops → Create starter tabs**. This adds the tabs `Items`, `Bins`, `Cadets`, `Issued`, and `Logs` with the standard headers. Tabs that already exist are not touched.
-7. Put your data in the tabs (see "Sheet format" below). Rows with data can start at row 2.
+6. If the sheet is new or empty, click **Barcode Ops → Create starter tabs**. This adds the tabs `Items`, `Bins`, `Cadets`, `Issued`, and `Logs` with the standard headers. Tabs that already exist are not touched. If the sheet already has an items table on another tab (a tab with `Barcode` and `Name` headers, such as `Sheet1`), no `Items` tab is added.
+7. Put your data in the tabs (see "Sheet format" below). Rows with data can start at row 2. Keep all item rows on one tab.
 
 ## 2. Deploy the Web App (one time)
 
@@ -86,7 +86,9 @@ Notes:
 
 ## Sheet format
 
-Tabs are found by name: `Items`, `Bins`, `Cadets`, `Issued`, `Logs`. Each tab needs a header row in row 1. Column order is free: the script finds each field by its header name (not case-sensitive; spaces and punctuation are ignored).
+The `Bins`, `Cadets`, `Issued`, and `Logs` tabs are found by name. Each tab needs a header row in row 1. Column order is free: the script finds each field by its header name (not case-sensitive; spaces and punctuation are ignored).
+
+The **items tab is picked for you**: the script uses the tab with the most item rows (a row with a barcode and a name). If two tabs have the same number of items, it uses the tab named `Items`. So a sheet that keeps its items on `Sheet1` works without changes. The chosen tab name shows in the app after each sync (for example `items tab "Sheet1"`). Reads and writes for items use that same tab. The `Bins`, `Cadets`, `Issued`, and `Logs` tabs are never picked for items.
 
 Standard starter headers:
 
@@ -100,7 +102,7 @@ Standard starter headers:
 
 Details:
 
-- **Items.** Qty is the on-hand count. The script also reads an existing `Available` (or `Avalible`) column if the sheet has no Qty header, as in the Item Master format. `Aliases` holds extra barcodes, separated by commas or new lines. A column named `Uniform` or `Category` counts as `Type`; `Item Name` or `Description` counts as `Name`. Other headers (Notes, Total, etc.) are left alone.
+- **Items.** Qty is the on-hand count. The script also reads an existing `Available` (or `Avalible`) column if the sheet has no Qty header, as in the Item Master format. `Aliases` holds extra barcodes, separated by commas or new lines. A column named `Uniform` or `Category` counts as `Type`; `Item Name` or `Description` counts as `Name`. A tab in the Item Master format works as the items tab: `Item ID` counts as `Barcode`, `Item Name` as `Name`, and `Avalible` as `Qty`. Other headers (Notes, Total Owned, Currently Out, Avalible (raw), etc.) are left alone and kept in the app as extra fields.
 - **Bins.** One row per bin/item pair. `Bin ID` is the app's bin ID (for example `bin-shelf-a1`). When the app updates a bin, it rewrites the rows for that bin with the current items.
 - **Cadets.** `AS Level` can be `AS 200` style or plain `200`; the script writes the same style that is already in the column.
 - **Issued.** One row per cadet checkout line. `Record ID` is the app's stable ID. If it is blank, the script matches the row by cadet, barcode, kind, and time, and fills the ID on the next write. `Kind` is `Issued` or `Borrowed`.
@@ -115,10 +117,10 @@ Details:
 - **Local data stays local.** User accounts and passwords, the commissioning archive, and backup files do not go to the sheet. **Restore Backup** is blocked while the sheet is connected; click **Disconnect** first.
 - **Last change wins.** If two devices change the same row before they sync, the last push wins.
 - **Disconnect.** Clears the URL, secret word, and sync base from this device. The sheet is not changed. Local data stays on the device.
-- **Tabs must exist.** Every tab above is needed. If a tab is missing, sync stops with a message that names it. Run **Barcode Ops → Create starter tabs** in the sheet.
+- **Tabs must exist.** `Bins`, `Cadets`, `Issued`, and `Logs` are needed, plus one items tab (any tab with Barcode and Name headers, or `Items`). If a tab is missing, sync stops with a message that names it. Run **Barcode Ops → Create starter tabs** in the sheet.
 
 ## Testing status
 
-- `google-sheet/Code.gs` was tested against a local fake Apps Script runtime (reads with shuffled columns and extra columns, writes, formula protection, ID fallback, validation, starter tabs).
+- `google-sheet/Code.gs` was tested against a local fake Apps Script runtime (reads with shuffled columns and extra columns, writes, formula protection, ID fallback, validation, starter tabs). It was also run against the Det 842 workbook data (33 items on `Sheet1` and the old 17-item `Items` tab): it picked `Sheet1`, loaded all 33 items, and sent item writes to `Sheet1` without touching the extra columns.
 - The app sync and cart were tested in a browser against a local mock of the Web App (connect, cart add/remove/clear/shortage, Check Out All, check-in, shipment, sheet edit to app pull, undo, offline push failure and retry).
 - **Not yet tested:** a real Google Apps Script deployment. Do the setup above and check that connect, a test check-out, and a test sheet edit work on your sheet. Use a copy of the sheet for the first test if you want to be safe.

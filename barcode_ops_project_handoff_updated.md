@@ -407,6 +407,16 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
 
 **Check status:** `Code.gs` and the inline app script pass `node --check`. Backend tests passed against a local fake Apps Script runtime (30 tests: token, header-driven reads with shuffled and extra columns, Item Master qty fallback, upserts and deletes for all tables, formula protection, blank-ID matching, retry idempotence, batch validation, starter tabs). Browser tests against a local mock Web App passed for connect and initial pull, cart add/accumulate/remove/clear/shortage/cadet-change confirm, Check Out All (one POST, sheet rows for Items, Bins, Issued, Logs; formulas and extra columns intact; cart cleared), sheet edit to app pull (new item, new cadet, changed qty), check-in, undo, shipment debounce push, LOOKUP regression, add/delete item push (`upsertItems` append and `deleteItems` clear), and failed push with “Sheet: Not synced” then retry via the header chip. Desktop and 390 px mobile screenshots of the cart and Admin card were checked. A real Google Apps Script deployment was not tested.
 
+**Fix: new items did not load from the sheet (December 21, 2026):**
+
+- **User report:** "the sheet is kinda syncing but its not loading all of the new items." The user shared the sheet link. The sheet has two item tabs: `Sheet1` holds 33 items (ITM-001 to ITM-033, including the 16 new rank items in rows 19-34), and `Items` holds the 17 older items. `Sheet1` also has extra columns after the item fields: `Sizes Available`, `Category`, `Total Owned`, `Currently Out`, `Use Status`, `Avalible (raw)`. The backend read and wrote only the tab named `Items`, so the new rows on `Sheet1` never loaded and app pushes went to the wrong tab.
+- **Backend fix (`google-sheet/Code.gs`):** new `findItemsSheet_` picks the items tab for reads and writes: the tab with the most valid item rows (barcode and name); `Items` wins a tie; the `Bins`, `Cadets`, `Issued`, and `Logs` tabs are never picked. `readItems_`, `validateOps_`, `upsertItems_`, and `deleteItems_` use this tab. `getAll` returns `meta.itemsTab`. `createStarterTabs` does not add an `Items` tab when the sheet already has an items table.
+- **App (`index.html`):** the connect and sync messages show the items tab name (for example `items tab "Sheet1"`).
+- **Docs:** `google-sheet/README.md` explains the auto-picked items tab and the Item Master-style columns.
+- **User action:** paste the new `Code.gs` in Apps Script and deploy a **New version** of the Web App, then press the Sheet button in the app. Keep all new items on `Sheet1`; the old `Items` tab is ignored and can be deleted.
+
+**Check status:** `Code.gs` ran against a local fake Apps Script runtime loaded with the real workbook data (24 checks passed): `getAll` picked `Sheet1` and returned all 33 items with extras, warnings empty; pushes updated and appended rows on `Sheet1` only and kept the headers and extra columns; deletes cleared `Sheet1` rows; `Items` was not touched; starter tabs skipped `Items` when `Sheet1` has items; tie and excluded-tab rules passed. Inline app script passes `node --check`. A real Apps Script redeploy was not tested here because only the user can deploy it.
+
 ---
 
 ## 3. App Versions / Work Described During the Project
