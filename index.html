@@ -1267,6 +1267,16 @@
     @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 
     .pill.pill-low { background: #fff1d6; color: #8a4b12; }
+    .sheet-chip { cursor: pointer; color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; font-family: inherit; }
+    .sheet-chip:hover { background: rgba(255,255,255,.2); }
+    .sheet-chip.sheet-chip-err { background: rgba(190, 55, 45, 0.55); border-color: rgba(255, 160, 150, 0.75); }
+    .sheet-chip.sheet-chip-warn { background: rgba(190, 120, 20, 0.5); border-color: rgba(255, 205, 130, 0.75); }
+    .cart-panel { border: 1px solid var(--border); background: var(--surface-soft); border-radius: var(--radius); padding: 0.7rem 0.8rem; margin: 0.75rem 0; }
+    .cart-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; justify-content: space-between; margin-bottom: 0.45rem; }
+    .cart-head .small-note { margin: 0; }
+    .cart-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.55rem; }
+    .cart-actions .small-note { margin: 0; flex: 1 1 160px; }
+    .cart-panel .data-table th, .cart-panel .data-table td { padding: 0.35rem 0.5rem; }
     .inv-out { font-size: 0.78rem; color: #8a4b12; margin: -0.2rem 0 0.4rem; }
     .inv-filters input[type="date"] { width: 100%; }
     #undoScanRow { align-items: center; background: var(--surface-soft); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.65rem; margin-bottom: 0.65rem; }
@@ -1372,6 +1382,7 @@
     </nav>
     <div class="user-bar">
       <span id="userChip" class="user-chip"></span>
+      <button id="sheetChip" class="user-chip sheet-chip" type="button" style="display:none;" title="Google Sheet sync — click to sync now">Sheet: Off</button>
       <button id="changePwBtn" class="btn secondary" type="button" title="Change my password">Password</button>
       <button id="logoutBtn" class="btn secondary" type="button">Sign Out</button>
     </div>
@@ -1431,6 +1442,19 @@
 
         <div id="scanStatus" class="status-box">
           Ready. Tap <strong>Start Camera</strong> or scan with a USB HID scanner / manual entry below.
+        </div>
+
+        <div id="checkoutCart" class="cart-panel" style="display:none;" aria-label="Check-out cart">
+          <div class="cart-head">
+            <strong>Check-out cart</strong>
+            <span id="cartSummary" class="small-note"></span>
+          </div>
+          <div id="cartBody"></div>
+          <div class="cart-actions">
+            <button id="cartCheckoutBtn" class="btn" type="button" disabled>Check Out All</button>
+            <button id="cartClearBtn" class="btn secondary" type="button" disabled>Clear Cart</button>
+            <span id="cartNote" class="small-note"></span>
+          </div>
         </div>
 
         <div id="undoScanRow" class="row" style="display:none;">
@@ -1550,14 +1574,16 @@
                 <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Tie" aria-pressed="false" hidden>Tie</button>
                 <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Flight Cap" aria-pressed="false" hidden>Flight Cap</button>
                 <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Shoes" aria-pressed="false" hidden>Shoes</button>
-                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Ranks" aria-pressed="false" hidden>Ranks</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Ranks" aria-pressed="false" title="All ranks (soft and hard)" hidden>Ranks</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Soft Ranks" aria-pressed="false" title="Shoulder rank for the blues shirt" hidden>Soft Ranks</button>
+                <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Hard Ranks" aria-pressed="false" title="Metal rank for the service coat or blue jacket" hidden>Hard Ranks</button>
                 <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Patches" aria-pressed="false" hidden>Patches</button>
                 <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="Name tape" aria-pressed="false" hidden>Name Tape</button>
                 <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="US Flag" aria-pressed="false" hidden>US Flag</button>
                 <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="USAF tape" aria-pressed="false" hidden>USAF Tape</button>
                 <button type="button" class="inv-filter filter-extra" data-kind="item" data-filter="ROTC patch" aria-pressed="false" hidden>ROTC Patch</button>
               </div>
-              <button id="moreItemFiltersBtn" class="filter-more-btn" type="button" aria-expanded="false">See all 24</button>
+              <button id="moreItemFiltersBtn" class="filter-more-btn" type="button" aria-expanded="false">See all 26</button>
             </details>
             <div class="inv-filter-foot">
               <button id="filterDoneBtn" class="btn" type="button">Done</button>
@@ -1769,6 +1795,20 @@
       </div>
 
       <div class="card" style="margin-top:16px;">
+        <h2><span>Google Sheet Sync</span><span class="section-actions"><span id="sheetStatusPill" class="pill">Off</span></span></h2>
+        <p class="small-note">Two-way sync with a Google Sheet through a Google Apps Script Web App. The app follows the sheet's header row and writes values back. It does not change headers, formatting, or extra columns. Logins stay on this device. Setup steps: <code>google-sheet/README.md</code>.</p>
+        <div id="sheetSyncStatus" class="status-box" style="display:none"></div>
+        <div class="row">
+          <input id="sheetUrlInput" class="grow" type="url" aria-label="Google Sheet Web App URL" placeholder="Web App URL (https://script.google.com/macros/s/.../exec)" autocomplete="off" spellcheck="false" />
+          <input id="sheetTokenInput" type="password" aria-label="Shared secret word" placeholder="Shared secret word" autocomplete="off" />
+          <button id="sheetSaveBtn" class="btn" type="button">Connect</button>
+          <button id="sheetSyncNowBtn" class="btn secondary" type="button">Sync Now</button>
+          <button id="sheetDisconnectBtn" class="btn danger" type="button">Disconnect</button>
+        </div>
+        <p id="sheetLastSync" class="small-note" style="margin:0;">Not connected.</p>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
         <h2><span>Commissioning Archive (<span id="archiveCount">0</span>)</span></h2>
         <p class="small-note">Commissioned cadets and their checked-out gear are kept here for 365 days after the commission date. Expired records are removed automatically. Only Admin can see this list.</p>
         <div id="archiveList"></div>
@@ -1861,6 +1901,8 @@
               <option value="Flight Cap">Flight Cap</option>
               <option value="Shoes">Shoes</option>
               <option value="Ranks">Ranks</option>
+              <option value="Soft Ranks">Soft Ranks</option>
+              <option value="Hard Ranks">Hard Ranks</option>
               <option value="Patches">Patches</option>
               <option value="Name tape">Name tape</option>
               <option value="US Flag">US Flag</option>
@@ -2006,6 +2048,9 @@
     const STORAGE_USERS = "barcodeOps_users_v1";
     const STORAGE_SESSION = "barcodeOps_session_v1";
     const STORAGE_BACKUP = "barcodeOps_backup_v1";
+    const STORAGE_SHEET = "barcodeOps_sheet_v1";
+    const STORAGE_SHEET_BASE = "barcodeOps_sheet_base_v1";
+    const STORAGE_CART = "barcodeOps_cart_v1";
 
     // Permissions are checked in the UI and again in every action function.
     const ROLE_DEFS = {
@@ -2089,7 +2134,7 @@
       "Service Coat", "Blues Shirt", "Blues Pants", "Blues Belt",
       "Blouse", "Shirt", "Pants", "Belt", "Shorts", "Jacket",
       "Accoutrements", "CWG", "Socks", "Boots", "PC", "Tie", "Flight Cap", "Shoes",
-      "Ranks", "Patches", "Name tape", "US Flag", "USAF tape", "ROTC patch"
+      "Ranks", "Soft Ranks", "Hard Ranks", "Patches", "Name tape", "US Flag", "USAF tape", "ROTC patch"
     ];
     // Size filters follow the Item Master size charts: OCP size (letter + length),
     // OCP shirt and sock sizes (letter), and OCP cover sizes (hat size).
@@ -2184,6 +2229,8 @@
       if (/\bocp\b/i.test(name)) return "OCP";
       if (/\b(pt|100 club)\b/i.test(name)) return "PT";
       if (/dress|blues?|necktie|\btie\b|flight cap|oxford|service/i.test(name)) return "Dress";
+      // Soft and hard ranks are for the blues. Keep them under Dress when the name has no "blues" word.
+      if (/rank|insignia|chevron/i.test(name) && /\bsoft\b|\bhard\b|\bmetal(lic)?\b|slide[\s-]*on|pin[\s-]*on|shoulder\s*board/i.test(name)) return "Dress";
       return "Other";
     }
 
@@ -2198,6 +2245,18 @@
     function autoItemType(item) {
       const name = String(item.name || "").toLowerCase();
       const type = UNIFORM_TYPES.includes(item.type) ? item.type : autoType(item);
+      // Rank names win over garment words, so "Rank, Service Coat" or "Blues Shirt Rank" is a rank item.
+      if (/rank|insignia|chevron/.test(name)) {
+        // Blues ranks: soft = shoulder rank on the blues shirt; hard = metal rank on the service coat or blue jacket.
+        // OCP rank items stay plain "Ranks".
+        if (type !== "OCP") {
+          const soft = /\bsoft\b|slide[\s-]*on|\bblues?\b/.test(name);
+          const hard = /\bhard\b|\bmetal(lic)?\b|pin[\s-]*on|shoulder\s*board|\bservice\b/.test(name);
+          if (soft && !hard) return "Soft Ranks";
+          if (hard && !soft) return "Hard Ranks";
+        }
+        return "Ranks";
+      }
       if (/name\s*t?ape/.test(name)) return "Name tape";
       if (/us\s*flag/.test(name)) return "US Flag";
       if (/rotc|afrotc/.test(name)) return "ROTC patch";
@@ -2213,7 +2272,6 @@
       if (/shoe|oxford|loafer/.test(name)) return "Shoes";
       if (/sock/.test(name)) return "Socks";
       if (/necktie|\btie\b/.test(name)) return "Tie";
-      if (/rank|insignia|chevron/.test(name)) return "Ranks";
       if (/shorts/.test(name)) return "Shorts";
       if (/blouse/.test(name)) return "Blouse";
       if (/belt/.test(name)) return "Belt";
@@ -2232,7 +2290,9 @@
       const cats = new Set();
       if (!itemType) return cats;
       cats.add(itemType);
-      const dressAccoutrements = ["Socks", "Ranks", "Shoes", "Flight Cap", "CWG", "Tie"];
+      // Soft and hard ranks also match the Ranks filter and the Dress accoutrements.
+      if (itemType === "Soft Ranks" || itemType === "Hard Ranks") cats.add("Ranks");
+      const dressAccoutrements = ["Socks", "Ranks", "Soft Ranks", "Hard Ranks", "Shoes", "Flight Cap", "CWG", "Tie"];
       const ocpAccoutrements = ["Socks", "Boots", "PC", "CWG", "Tie", "Patches", "Name tape", "US Flag", "USAF tape", "ROTC patch", "Ranks"];
       const patchLeaves = ["Name tape", "US Flag", "USAF tape", "ROTC patch", "Ranks"];
       if (type === "Dress" && dressAccoutrements.includes(itemType)) cats.add("Accoutrements");
@@ -2498,6 +2558,21 @@
     let bins = loadJson(STORAGE_BINS, []);
     let issued = loadJson(STORAGE_ISSUED, []);
     let archive = loadJson(STORAGE_ARCHIVE, []);
+    let checkoutCart = loadCart();
+    let sheetConfig = loadSheetConfig();
+    let sheetBase = loadSheetBase();
+    let sheetExtraOps = sheetBase && Array.isArray(sheetBase.extraOps) ? sheetBase.extraOps.slice() : [];
+    let sheetPending = false;
+    let sheetErrorText = "";
+    let sheetLastSyncAt = sheetBase && sheetBase.lastSyncAt ? Number(sheetBase.lastSyncAt) || 0 : 0;
+    let sheetPushTimer = null;
+    let sheetPushInFlightRef = null;
+    let sheetPullInFlight = false;
+    let sheetApplying = false;
+    let sheetConnecting = false;
+    // Older issued records and log rows have no id. Add one so the sheet can match its rows.
+    issued.forEach((x) => { if (x && !x.id) x.id = newRecordId("iss"); });
+    logs.forEach((l) => { if (l && !l.id) l.id = newRecordId("log"); });
     let lastUndo = null;
     let activeBinId = null;
     let scanMode = "LOOKUP";
@@ -2556,6 +2631,7 @@
           console.warn("Storage warning could not be shown:", error);
         }
       }
+      sheetOnLocalChange();
     }
 
     function normalizeCode(code) {
@@ -3065,51 +3141,27 @@
         addLog("SHIPMENT IN", code, displayName(item), `+${shipQty}`, `Ref: ${ref || "—"} · Bin: ${binName}; received by ${svc}`);
         if (createdBin && assignedBin) addLog("SHIPMENT BIN", assignedBin.barcode, assignedBin.name, "Added", `New bin from shipment${ref ? ` · Ref: ${ref}` : ""}; added by ${svc}`);
         setStatus(`<strong>+${shipQty} SHIPMENT IN:</strong> ${escapeHtml(displayName(item))} (${escapeHtml(item.barcode)}) — Qty: <strong>${item.qty}</strong> · Bin: ${escapeHtml(binName)}${createdBin ? " (new bin)" : ""}${ref ? ` · Ref: ${escapeHtml(ref)}` : ""}`, "ok");
-      } else if (scanMode === "OUT" || scanMode === "IN") {
+      } else if (scanMode === "OUT") {
+        // Check-out scans fill the cart. Stock and the sheet change only when Check Out All runs.
         const cadetId = document.getElementById("scanCadetSelect")?.value || "";
         const c = cadets.find((x) => x.id === cadetId);
         if (!c) {
-          setStatus(`Select a cadet in the scanner panel before scanning to check ${scanMode === "IN" ? "in" : "out"}.`, "err");
+          setStatus("Select a cadet in the scanner panel before scanning items into the cart.", "err");
+          return;
+        }
+        const qty = Math.max(1, parseInt(document.getElementById("scanQtyInput")?.value, 10) || 1);
+        addItemToCart(c, item, qty);
+        return;
+      } else if (scanMode === "IN") {
+        const cadetId = document.getElementById("scanCadetSelect")?.value || "";
+        const c = cadets.find((x) => x.id === cadetId);
+        if (!c) {
+          setStatus("Select a cadet in the scanner panel before scanning to check in.", "err");
           return;
         }
         const qty = Math.max(1, parseInt(document.getElementById("scanQtyInput")?.value, 10) || 1);
         const kind = document.getElementById("scanKindSelect")?.value === "borrowed" ? "borrowed" : "issued";
-
-        if (scanMode === "OUT") {
-          const sourceBin = findBinForItem(item);
-          if (sourceBin) {
-            const inBin = Number((sourceBin.contents || {})[item.barcode]) || 0;
-            if (inBin < qty) { setStatus(`<strong>Not enough stock</strong> in bin ${escapeHtml(sourceBin.name)} for ${escapeHtml(displayName(item))}.`, "err"); return; }
-            if (Number(item.qty) < qty) { setStatus(`<strong>Not enough stock</strong> of ${escapeHtml(displayName(item))}.`, "err"); return; }
-          } else if (Number(item.qty) < qty) {
-            setStatus(`<strong>Not enough stock</strong> of ${escapeHtml(displayName(item))}.`, "err"); return;
-          }
-          const dueDate = kind === "borrowed" ? (document.getElementById("scanDueInput")?.value || "") : "";
-          captureUndo(`Check out ${displayName(item)} × ${qty} to ${c.name}`);
-          if (sourceBin) {
-            const inBin = Number((sourceBin.contents || {})[item.barcode]) || 0;
-            sourceBin.contents[item.barcode] = inBin - qty;
-            item.qty -= qty;
-            binName = sourceBin.name;
-          } else {
-            item.qty -= qty;
-            binName = item.location || "no bin";
-          }
-          issued.push({
-            cadetId: c.id,
-            cadetName: c.name,
-            barcode: item.barcode,
-            itemName: displayName(item),
-            qty,
-            kind,
-            dueDate,
-            issuedAt: new Date().toISOString(),
-            operator: svc,
-            binId: sourceBin ? sourceBin.id : null
-          });
-          addLog(kind === "borrowed" ? "BORROW" : "ISSUE", item.barcode, `${displayName(item)} → ${c.name}`, `-${qty}`, `Check out (${kind}) to ${c.name} from bin ${binName}${dueDate ? `; due ${dueDate}` : ""}; serviced by ${svc}; qty ${qty}`, c.name);
-          setStatus(`<strong>CHECK OUT (${kind.toUpperCase()}):</strong> ${escapeHtml(displayName(item))} × ${qty} → ${escapeHtml(c.name)} · Bin: ${escapeHtml(binName)}${dueDate ? ` · Due: ${escapeHtml(dueDate)}` : ""} · Serviced by: ${escapeHtml(svc)}`, "ok");
-        } else {
+        {
           const matches = issued.filter((x) => x.cadetId === c.id && normalizeCode(x.barcode) === normalizeCode(item.barcode));
           if (!matches.length) {
             setStatus(`<strong>No checked-out item:</strong> ${escapeHtml(displayName(item))} is not out to ${escapeHtml(c.name)}.`, "err");
@@ -3167,6 +3219,7 @@
       let snap;
       try { snap = JSON.parse(lastUndo.snapshot); } catch (error) { lastUndo = null; updateUndoUi(); return; }
       if (!snap || !Array.isArray(snap.items) || !Array.isArray(snap.logs) || !Array.isArray(snap.bins) || !Array.isArray(snap.issued)) return;
+      const beforeLogs = logs;
       items = snap.items;
       logs = snap.logs;
       bins = snap.bins;
@@ -3174,7 +3227,14 @@
       const label = lastUndo.label;
       lastUndo = null;
       updateUndoUi();
+      // Log rows removed by the undo must also come off the sheet. Queue that before the push.
+      const restoredLogIds = new Set(logs.map((l) => (l && l.id ? l.id : "")).filter(Boolean));
+      const removedLogs = beforeLogs.filter((l) => l && l.id && !restoredLogIds.has(l.id));
+      if (removedLogs.length && sheetConfigured() && sheetBaseReady()) {
+        sheetQueueExtraOp({ op: "deleteLogs", keys: removedLogs.map((l) => l.id) });
+      }
       saveExtended();
+      if (sheetConfigured() && sheetBaseReady()) { clearTimeout(sheetPushTimer); sheetPushTimer = null; sheetPushNow(); }
       setStatus(`<strong>Undone:</strong> ${escapeHtml(label)}. Stock, cadet gear, and the log are back as before.`, "ok");
       showToast("Undid the last scan.");
     };
@@ -3184,6 +3244,7 @@
       // Movement rows read "Item → Cadet" or "Item ← Cadet"; split that into item and cadet fields.
       const arrow = String(name || "").match(/^(.+?)\s+[→←]\s+(.+)$/);
       logs.unshift({
+        id: newRecordId("log"),
         ts: Date.now(),
         time: new Date().toLocaleString(),
         action,
@@ -4109,13 +4170,23 @@
       const c = cadets.find((x) => x.id === id);
       if (!c) return;
       if (!canUseMode(mode)) { alert(`Your role cannot ${mode === "IN" ? "check in" : "check out"} items.`); return; }
+      if (mode === "OUT" && checkoutCart.lines.length && checkoutCart.cadetId && checkoutCart.cadetId !== c.id) {
+        const owner = cadets.find((x) => x.id === checkoutCart.cadetId);
+        if (!confirm(`The cart has items for ${owner ? owner.name : "another cadet"}. Clear it and start a cart for ${c.name}?`)) return;
+        checkoutCart = { cadetId: "", lines: [] };
+        saveCart();
+      }
       document.querySelector('[data-tab="scan"]').click();
       if (!setScanMode(mode)) return;
       renderScanCadetOptions();
       const sel = document.getElementById("scanCadetSelect");
       if (sel) sel.value = c.id;
-      const word = mode === "IN" ? "turn in" : "check out";
-      setStatus(`<strong>Ready to ${word} for ${escapeHtml(c.name)}.</strong> Pick Issued or Borrowed, then scan the item barcode or type it below.`, "ok");
+      if (mode === "OUT") {
+        setStatus(`<strong>Ready to check out for ${escapeHtml(c.name)}.</strong> Scan item barcodes into the cart. Review the cart, then press <strong>Check Out All</strong>.`, "ok");
+      } else {
+        setStatus(`<strong>Ready to turn in gear for ${escapeHtml(c.name)}.</strong> Pick Issued or Borrowed, then scan the item barcode or type it below.`, "ok");
+      }
+      renderCart();
       showToast(`Ready to ${mode === "IN" ? "check in" : "check out"} for ${escapeHtml(c.name)}.`);
       window.scrollTo({ top: 0, behavior: "smooth" });
       document.getElementById("manualCode")?.focus({ preventScroll: true });
@@ -4227,11 +4298,11 @@
           // This bin does not hold the item: check out straight from the item quantity.
           if (Number(item.qty) < qty) { alert("Not enough stock of this item."); return; }
           item.qty -= qty;
-          issued.push({ cadetId: c.id, cadetName: c.name, barcode: code, itemName: displayName(item), qty, kind, issuedAt: new Date().toISOString(), operator: currentUser ? currentUser.name : "", binId: null });
+          issued.push({ id: newRecordId("iss"), cadetId: c.id, cadetName: c.name, barcode: code, itemName: displayName(item), qty, kind, issuedAt: new Date().toISOString(), operator: currentUser ? currentUser.name : "", binId: null });
         } else {
           if (current < qty || item.qty < qty) { alert("Not enough quantity in this bin."); return; }
           b.contents[code] = current - qty; item.qty -= qty;
-          issued.push({ cadetId: c.id, cadetName: c.name, barcode: code, itemName: displayName(item), qty, kind, issuedAt: new Date().toISOString(), operator: currentUser ? currentUser.name : "", binId: b.id });
+          issued.push({ id: newRecordId("iss"), cadetId: c.id, cadetName: c.name, barcode: code, itemName: displayName(item), qty, kind, issuedAt: new Date().toISOString(), operator: currentUser ? currentUser.name : "", binId: b.id });
         }
         addLog(kind === "borrowed" ? "BORROW" : "ISSUE", code, `${displayName(item)} → ${c.name}`, `-${qty}`, kind, c.name);
       }
@@ -4908,7 +4979,7 @@
       if (hint) {
         hint.textContent = checkOn
           ? (scanMode === "OUT"
-            ? "Select a cadet, pick Issued or Borrowed, then scan the item barcode. Stock leaves the bin and goes to the cadet. For borrowed gear, set a due date."
+            ? `Select a cadet, pick Issued or Borrowed, then scan items into the cart. Nothing changes until you press Check Out All${sheetConfigured() ? " — the Google Sheet updates then" : " — stock leaves its bin then"}. For borrowed gear, set a due date.`
             : "Select a cadet, pick Issued or Borrowed, then scan the item barcode. The item goes back into its bin and stock.")
           : "";
         hint.style.display = checkOn ? "" : "none";
@@ -4918,17 +4989,22 @@
         help.textContent = scanMode === "IN"
           ? "TURN IN: pick a cadet, then scan each item the cadet returns. Stock goes back to its bin."
           : scanMode === "OUT"
-            ? "CHECK OUT: pick a cadet, then scan each item to issue or lend. Stock leaves its bin."
+            ? `CHECK OUT: pick a cadet, scan items into the cart, then press Check Out All. Stock leaves its bin at checkout${sheetConfigured() ? ", and the Google Sheet updates" : ""}.`
             : scanMode === "SHIPMENT"
               ? "SHIPMENT: scan items to add stock. Scan a new barcode to add a new item. Use the buttons for new bins or bulk items."
               : "LOOKUP: scan or type a barcode to see the item, bin, and quantity.";
       }
+      renderCart();
     }
 
     function setScanMode(mode) {
       if (!canUseMode(mode)) { setStatus("Your role cannot use this scan mode. Use LOOKUP mode.", "err"); return false; }
       document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
       scanMode = mode;
+      if (mode === "OUT" && checkoutCart.lines.length && checkoutCart.cadetId) {
+        const sel = document.getElementById("scanCadetSelect");
+        if (sel) { renderScanCadetOptions(); sel.value = checkoutCart.cadetId; }
+      }
       syncShipmentRefRow();
       return true;
     }
@@ -5118,7 +5194,7 @@
       const collapsed = btn.getAttribute("aria-expanded") === "false";
       document.querySelectorAll(".inv-filter.filter-extra").forEach((el) => { el.hidden = !collapsed; });
       btn.setAttribute("aria-expanded", collapsed ? "true" : "false");
-      btn.textContent = collapsed ? "Show less" : "See all 24";
+      btn.textContent = collapsed ? "Show less" : `See all ${document.querySelectorAll("#inventoryFilterPanel .inv-filter[data-kind='item']").length}`;
     });
     document.querySelectorAll(".size-slider input[type=\"range\"]").forEach((el) => {
       el.addEventListener("input", () => applySizeRange(el.dataset.dim, el.dataset.bound));
@@ -5186,8 +5262,10 @@
       if (!can("clearLog")) { alert("Only an Admin can clear the movement log."); return; }
       if (!confirm("Clear movement log?")) return;
       logs = [];
+      if (sheetConfigured() && sheetBaseReady()) sheetQueueExtraOp({ op: "clearLogs" });
       addLog("CLEAR LOG", "—", "Movement log cleared", "—");
       saveData();
+      if (sheetConfigured() && sheetBaseReady()) { clearTimeout(sheetPushTimer); sheetPushTimer = null; sheetPushNow(); }
       scheduleRender({ history: true });
       showToast("Movement log cleared.");
     });
@@ -5349,6 +5427,7 @@
       updateBackupNote();
       if (can("manageUsers")) renderUsers();
       syncShipmentRefRow();
+      renderCart();
     }
 
     function applyRoleUi() {
@@ -5436,6 +5515,10 @@
 
     function restoreBackup(file) {
       if (!can("manageUsers")) { alert("Only an Admin can restore a full backup."); return; }
+      if (sheetConfigured()) {
+        showBackupStatus("Google Sheet sync is on. This device loads its data from the sheet, so a local restore would be replaced. Disconnect the sheet in Admin first if you need to restore a backup.", "err");
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         let data;
@@ -5514,6 +5597,7 @@
         }
       }
       promptPasswordChangeIfNeeded();
+      sheetAfterLogin();
     }
 
     async function initAuth() {
@@ -5651,6 +5735,8 @@
     document.getElementById("logoutBtn")?.addEventListener("click", async () => {
       try { await stopCamera(); } catch (error) { console.warn("Camera stop warning:", error); }
       try { sessionStorage.removeItem(STORAGE_SESSION); } catch (error) { console.warn("Session clear failed:", error); }
+      checkoutCart = { cadetId: "", lines: [] };
+      saveCart();
       currentUser = null;
       location.reload();
     });
@@ -5684,7 +5770,893 @@
       });
     }
 
+    // ---- Check-out cart ----
+    // Scanning in OUT mode fills a cart for one cadet. Stock, logs, and the sheet change only on Check Out All.
+    function newRecordId(prefix) {
+      return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+    }
+
+    function loadCart() {
+      try {
+        const raw = localStorage.getItem(STORAGE_CART);
+        if (!raw) return { cadetId: "", lines: [] };
+        const value = JSON.parse(raw);
+        if (!value || typeof value !== "object" || !Array.isArray(value.lines)) return { cadetId: "", lines: [] };
+        return {
+          cadetId: String(value.cadetId || ""),
+          lines: value.lines
+            .filter((l) => l && l.barcode && Number(l.qty) > 0)
+            .map((l) => ({ barcode: String(l.barcode), qty: Math.max(1, parseInt(l.qty, 10) || 1) }))
+        };
+      } catch (error) { return { cadetId: "", lines: [] }; }
+    }
+
+    function saveCart() {
+      try {
+        if (checkoutCart.lines.length) localStorage.setItem(STORAGE_CART, JSON.stringify(checkoutCart));
+        else localStorage.removeItem(STORAGE_CART);
+      } catch (error) { console.warn("Cart could not be saved:", error); }
+    }
+
+    function cartTotals() {
+      return checkoutCart.lines.reduce((acc, l) => {
+        acc.lines += 1;
+        acc.units += Number(l.qty) || 0;
+        return acc;
+      }, { lines: 0, units: 0 });
+    }
+
+    function renderCart() {
+      const panel = document.getElementById("checkoutCart");
+      if (!panel) return;
+      const show = scanMode === "OUT" && canUseMode("OUT");
+      panel.style.display = show ? "" : "none";
+      if (!show) return;
+      const sel = document.getElementById("scanCadetSelect");
+      const totals = cartTotals();
+      const cadetId = checkoutCart.lines.length ? checkoutCart.cadetId : ((sel && sel.value) || checkoutCart.cadetId);
+      const cadet = cadets.find((c) => c.id === cadetId);
+      const summary = document.getElementById("cartSummary");
+      const body = document.getElementById("cartBody");
+      const checkoutBtn = document.getElementById("cartCheckoutBtn");
+      const clearBtn = document.getElementById("cartClearBtn");
+      const note = document.getElementById("cartNote");
+      if (!checkoutCart.lines.length) {
+        if (summary) summary.textContent = cadet ? `For ${cadet.name}` : "";
+        if (body) {
+          body.innerHTML = `<p class="small-note" style="margin:0.2rem 0;">The cart is empty. ${cadet ? `Scan item barcodes to add gear for ${escapeHtml(cadet.name)}.` : "Select a cadet, then scan item barcodes to add gear."} Nothing is checked out until you press <strong>Check Out All</strong>.</p>`;
+        }
+        if (checkoutBtn) { checkoutBtn.disabled = true; checkoutBtn.textContent = "Check Out All"; }
+        if (clearBtn) clearBtn.disabled = true;
+        if (note) note.textContent = "";
+        return;
+      }
+      if (summary) summary.textContent = `${cadet ? `For ${cadet.name} · ` : ""}${totals.lines} ${totals.lines === 1 ? "line" : "lines"} · ${totals.units} ${totals.units === 1 ? "unit" : "units"}`;
+      const rows = checkoutCart.lines.map((line) => {
+        const item = items.find((i) => i.barcode === line.barcode);
+        const label = item ? displayName(item) : `${line.barcode} (not in inventory)`;
+        return `<tr>
+          <td>${escapeHtml(label)}</td>
+          <td>${escapeHtml(line.barcode)}</td>
+          <td><strong>${escapeHtml(line.qty)}</strong></td>
+          <td><button class="btn secondary" type="button" data-cart-remove="${escapeHtml(line.barcode)}" aria-label="Remove ${escapeHtml(label)} from the cart">Remove</button></td>
+        </tr>`;
+      }).join("");
+      if (body) {
+        body.innerHTML = `<div class="table-wrap"><table class="data-table"><thead><tr><th>Item</th><th>Barcode</th><th>Qty</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      }
+      if (checkoutBtn) {
+        checkoutBtn.disabled = !cadet;
+        checkoutBtn.textContent = `Check Out All (${totals.units} ${totals.units === 1 ? "unit" : "units"})`;
+      }
+      if (clearBtn) clearBtn.disabled = false;
+      if (note) {
+        note.textContent = cadet
+          ? `Issued/Borrowed and the due date apply to every line when you press Check Out All.`
+          : "The cadet for this cart is no longer active. Clear the cart and start again.";
+      }
+    }
+
+    function addItemToCart(cadet, item, qty) {
+      if (!cadet || !item) return false;
+      if (checkoutCart.lines.length && checkoutCart.cadetId && checkoutCart.cadetId !== cadet.id) {
+        setStatus(`This cart has items for another cadet. Clear the cart before you start one for ${escapeHtml(cadet.name)}.`, "err");
+        return false;
+      }
+      const line = checkoutCart.lines.find((l) => normalizeCode(l.barcode) === normalizeCode(item.barcode));
+      const already = line ? line.qty : 0;
+      const want = already + qty;
+      const sourceBin = findBinForItem(item);
+      if (sourceBin) {
+        const inBin = Number((sourceBin.contents || {})[item.barcode]) || 0;
+        if (inBin < want) {
+          setStatus(`<strong>Not enough stock</strong> in bin ${escapeHtml(sourceBin.name)} for ${escapeHtml(displayName(item))}. In stock: ${inBin}, cart would hold ${want}.`, "err");
+          return false;
+        }
+      }
+      if (Number(item.qty) < want) {
+        setStatus(`<strong>Not enough stock</strong> of ${escapeHtml(displayName(item))}. In stock: ${Number(item.qty) || 0}, cart would hold ${want}.`, "err");
+        return false;
+      }
+      if (!checkoutCart.lines.length) checkoutCart.cadetId = cadet.id;
+      if (line) line.qty = want; else checkoutCart.lines.push({ barcode: item.barcode, qty });
+      saveCart();
+      renderCart();
+      const totals = cartTotals();
+      setStatus(`<strong>Added to cart:</strong> ${escapeHtml(displayName(item))} × ${qty} (cart line ${want}) for ${escapeHtml(cadet.name)} · Cart: ${totals.lines} ${totals.lines === 1 ? "item" : "items"}, ${totals.units} ${totals.units === 1 ? "unit" : "units"}. Press <strong>Check Out All</strong> when done.`, "ok");
+      return true;
+    }
+
+    async function cartCheckout() {
+      if (!can("issue")) { setStatus("Your role cannot check out items.", "err"); return; }
+      if (!checkoutCart.lines.length) { setStatus("The cart is empty. Scan items into the cart first.", "err"); return; }
+      const c = cadets.find((x) => x.id === checkoutCart.cadetId);
+      if (!c) { setStatus("The cadet for this cart is no longer active. Clear the cart and start again.", "err"); return; }
+      const sel = document.getElementById("scanCadetSelect");
+      if (sel && sel.value !== c.id) sel.value = c.id;
+      const kind = document.getElementById("scanKindSelect")?.value === "borrowed" ? "borrowed" : "issued";
+      const dueDate = kind === "borrowed" ? (document.getElementById("scanDueInput")?.value || "") : "";
+      // Check every line before any change, so a short line stops the whole cart cleanly.
+      for (const line of checkoutCart.lines) {
+        const item = items.find((i) => i.barcode === line.barcode);
+        if (!item) { setStatus(`<strong>Item not found:</strong> ${escapeHtml(line.barcode)}. Remove it from the cart and try again.`, "err"); return; }
+        const sourceBin = findBinForItem(item);
+        if (sourceBin) {
+          const inBin = Number((sourceBin.contents || {})[item.barcode]) || 0;
+          if (inBin < line.qty) {
+            setStatus(`<strong>Not enough stock</strong> in bin ${escapeHtml(sourceBin.name)} for ${escapeHtml(displayName(item))} (need ${line.qty}, bin has ${inBin}).`, "err");
+            return;
+          }
+        }
+        if (Number(item.qty) < line.qty) {
+          setStatus(`<strong>Not enough stock</strong> of ${escapeHtml(displayName(item))} (need ${line.qty}, stock has ${Number(item.qty) || 0}).`, "err");
+          return;
+        }
+      }
+      const svc = currentUser ? currentUser.name : "System";
+      const totals = cartTotals();
+      captureUndo(`Check out ${totals.lines} ${totals.lines === 1 ? "item" : "items"} (${totals.units} units) to ${c.name}`);
+      const checked = [];
+      checkoutCart.lines.forEach((line) => {
+        const item = items.find((i) => i.barcode === line.barcode);
+        const qty = line.qty;
+        const sourceBin = findBinForItem(item);
+        let binName;
+        if (sourceBin) {
+          sourceBin.contents = sourceBin.contents || {};
+          sourceBin.contents[item.barcode] = (Number(sourceBin.contents[item.barcode]) || 0) - qty;
+          item.qty -= qty;
+          binName = sourceBin.name;
+        } else {
+          item.qty -= qty;
+          binName = item.location || "no bin";
+        }
+        issued.push({
+          id: newRecordId("iss"),
+          cadetId: c.id,
+          cadetName: c.name,
+          barcode: item.barcode,
+          itemName: displayName(item),
+          qty,
+          kind,
+          dueDate,
+          issuedAt: new Date().toISOString(),
+          operator: svc,
+          binId: sourceBin ? sourceBin.id : null
+        });
+        addLog(kind === "borrowed" ? "BORROW" : "ISSUE", item.barcode, `${displayName(item)} → ${c.name}`, `-${qty}`, `Check out (${kind}) to ${c.name} from bin ${binName}${dueDate ? `; due ${dueDate}` : ""}; serviced by ${svc}; qty ${qty}`, c.name);
+        checked.push(`${displayName(item)} × ${qty}`);
+      });
+      checkoutCart = { cadetId: "", lines: [] };
+      saveCart();
+      saveData();
+      scheduleRender();
+      renderCart();
+      const summaryText = `<strong>CHECKED OUT (${kind.toUpperCase()}):</strong> ${escapeHtml(checked.join(", "))} → ${escapeHtml(c.name)}${dueDate ? ` · Due: ${escapeHtml(dueDate)}` : ""} · Serviced by: ${escapeHtml(svc)}`;
+      showToast(`Checked out ${totals.lines} ${totals.lines === 1 ? "item" : "items"} to ${escapeHtml(c.name)}.`);
+      if (!sheetConfigured()) { setStatus(summaryText, "ok"); return; }
+      if (!sheetBaseReady()) { setStatus(`${summaryText} · <strong>Google Sheet not updated:</strong> ${escapeHtml(sheetErrorText || "not connected to the sheet yet.")}`, "err"); return; }
+      clearTimeout(sheetPushTimer);
+      sheetPushTimer = null;
+      setStatus(`${summaryText} · <strong>Saving to Google Sheet…</strong>`, "ok");
+      const result = await sheetPushNow();
+      if (result && result.ok) {
+        setStatus(`${summaryText} · <strong>Google Sheet updated.</strong>`, "ok");
+        showToast("Google Sheet updated.");
+      } else {
+        const why = (result && result.error) || sheetErrorText || "unknown error";
+        setStatus(`${summaryText} · <strong>Google Sheet not updated yet.</strong> ${escapeHtml(why)} Press the Sheet button to retry.`, "err");
+        showToast("Checked out on this device. Sheet sync is pending.", "err");
+      }
+    }
+
+    // ---- Google Sheet sync ----
+    function loadSheetConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SHEET);
+        if (!raw) return null;
+        const value = JSON.parse(raw);
+        if (!value || typeof value !== "object" || !value.url || !value.token) return null;
+        return { url: String(value.url), token: String(value.token) };
+      } catch (error) { return null; }
+    }
+
+    function loadSheetBase() {
+      try {
+        const raw = localStorage.getItem(STORAGE_SHEET_BASE);
+        if (!raw) return null;
+        const value = JSON.parse(raw);
+        if (!value || typeof value !== "object" || Array.isArray(value) || !Array.isArray(value.items)) return null;
+        return value;
+      } catch (error) { return null; }
+    }
+
+    function sheetConfigured() { return !!(sheetConfig && sheetConfig.url && sheetConfig.token); }
+    function sheetBaseReady() { return !!(sheetConfig && sheetBase && Array.isArray(sheetBase.items)); }
+
+    function sheetSaveBase() {
+      try {
+        if (!sheetBase) { localStorage.removeItem(STORAGE_SHEET_BASE); return; }
+        sheetBase.extraOps = sheetExtraOps.slice();
+        localStorage.setItem(STORAGE_SHEET_BASE, JSON.stringify(sheetBase));
+      } catch (error) { console.warn("Sheet sync base could not be saved:", error); }
+    }
+
+    function showSheetStatus(msg, type) {
+      const el = document.getElementById("sheetSyncStatus");
+      if (!el) return;
+      el.className = "status-box" + (type ? " " + type : "");
+      el.textContent = msg;
+      el.style.display = msg ? "block" : "none";
+    }
+
+    function normalizeSheetUrl(value) {
+      const text = String(value || "").trim();
+      if (!text) return "";
+      let url;
+      try { url = new URL(text); } catch (error) { return ""; }
+      const local = url.hostname === "localhost" || url.hostname === "127.0.0.1";
+      if (url.protocol !== "https:" && !(url.protocol === "http:" && local)) return "";
+      return url.href;
+    }
+
+    function sheetUrlFor(cfg, action) {
+      const base = cfg.url;
+      return base + (base.indexOf("?") === -1 ? "?" : "&") + "action=" + encodeURIComponent(action) + "&token=" + encodeURIComponent(cfg.token) + "&_=" + Date.now();
+    }
+
+    async function sheetFetchJson(url, options, timeoutMs) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs || 25000);
+      try {
+        const response = await fetch(url, Object.assign({ signal: controller.signal, redirect: "follow", cache: "no-store" }, options || {}));
+        if (!response.ok) throw new Error("The sheet server replied with HTTP " + response.status + ".");
+        const text = await response.text();
+        let json;
+        try { json = JSON.parse(text); } catch (error) {
+          throw new Error("The Web App did not send JSON. Check that the URL ends in /exec and the deployment access is set to Anyone.");
+        }
+        return json;
+      } catch (error) {
+        if (error && error.name === "AbortError") throw new Error("The sheet did not answer in time. Check the internet connection and the Web App URL.");
+        if (error instanceof TypeError) throw new Error("Could not reach the sheet. Check the internet connection and the Web App URL.");
+        throw error;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function sheetGetFor(cfg, action) {
+      return sheetFetchJson(sheetUrlFor(cfg, action), { method: "GET" });
+    }
+
+    function sheetPostFor(cfg, payload) {
+      // text/plain keeps this a simple browser request; Apps Script does not answer CORS preflight checks.
+      const body = Object.assign({}, payload, { token: cfg.token });
+      return sheetFetchJson(cfg.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(body) });
+    }
+
+    function sheetSnapshot() {
+      return JSON.parse(JSON.stringify({ items, bins, cadets, issued, logs }));
+    }
+
+    function sheetTablesJson() {
+      return JSON.stringify({ items, bins, cadets, issued, logs });
+    }
+
+    function canonicalItem(item) {
+      return {
+        barcode: String(item.barcode || "").trim(),
+        name: String(item.name || "").trim(),
+        size: String(item.size || "").trim(),
+        type: String(item.type || "").trim(),
+        gender: String(item.gender || "").trim(),
+        itemType: String(item.itemType || "").trim(),
+        location: String(item.location || "").trim(),
+        qty: Math.max(0, Math.round(Number(item.qty) || 0)),
+        minQty: item.minQty === null || item.minQty === undefined || item.minQty === "" ? null : Math.max(0, Math.round(Number(item.minQty) || 0)),
+        aliases: Array.isArray(item.aliases) ? item.aliases.map((a) => String(a).trim()).filter(Boolean) : []
+      };
+    }
+
+    function canonicalBin(bin) {
+      const contents = {};
+      Object.keys(bin.contents || {}).sort().forEach((code) => {
+        const qty = Math.max(0, Math.round(Number(bin.contents[code]) || 0));
+        if (qty > 0) contents[String(code)] = qty;
+      });
+      return { id: String(bin.id || ""), name: String(bin.name || ""), barcode: String(bin.barcode || ""), contents };
+    }
+
+    function canonicalCadet(c) {
+      const level = currentAsLevel(c);
+      return {
+        id: String(c.id || ""),
+        name: String(c.name || ""),
+        commissionDate: String(c.commissionDate || ""),
+        asLevel: level === null ? null : level
+      };
+    }
+
+    function canonicalIssued(rec) {
+      return {
+        id: String(rec.id || ""),
+        cadetId: String(rec.cadetId || ""),
+        cadetName: String(rec.cadetName || ""),
+        barcode: String(rec.barcode || ""),
+        itemName: String(rec.itemName || ""),
+        qty: Math.max(0, Math.round(Number(rec.qty) || 0)),
+        kind: rec.kind === "borrowed" ? "borrowed" : "issued",
+        dueDate: String(rec.dueDate || ""),
+        issuedAt: String(rec.issuedAt || ""),
+        operator: String(rec.operator || ""),
+        binId: rec.binId ? String(rec.binId) : ""
+      };
+    }
+
+    function canonicalLog(l) {
+      return {
+        id: String(l.id || ""),
+        ts: Number(l.ts) || 0,
+        time: String(l.time || ""),
+        action: String(l.action || ""),
+        code: String(l.code || ""),
+        item: String(l.item || l.name || ""),
+        cadet: String(l.cadet || ""),
+        name: String(l.name || ""),
+        delta: String(l.delta == null ? "" : l.delta),
+        operator: String(l.operator || ""),
+        role: String(l.role || ""),
+        notes: String(l.notes || "")
+      };
+    }
+
+    function sameJson(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+    // Works out the smallest set of sheet changes that turns the last synced copy into the current data.
+    function sheetBuildOps() {
+      const ops = [];
+      if (!sheetBaseReady()) return ops;
+      const base = sheetBase;
+
+      const baseItems = new Map();
+      (base.items || []).forEach((i) => { if (i && i.barcode) baseItems.set(String(i.barcode), i); });
+      const curItems = new Map();
+      items.forEach((i) => { if (i && i.barcode) curItems.set(String(i.barcode), i); });
+      const itemUpserts = [];
+      const itemDeletes = [];
+      curItems.forEach((cur, code) => {
+        const before = baseItems.get(code);
+        if (!before || !sameJson(canonicalItem(before), canonicalItem(cur))) itemUpserts.push(canonicalItem(cur));
+      });
+      baseItems.forEach((before, code) => { if (!curItems.has(code)) itemDeletes.push(code); });
+      if (itemUpserts.length) ops.push({ op: "upsertItems", rows: itemUpserts });
+      if (itemDeletes.length) ops.push({ op: "deleteItems", keys: itemDeletes });
+
+      const baseBins = new Map();
+      (base.bins || []).forEach((b) => { if (b && b.id) baseBins.set(String(b.id), b); });
+      const curBins = new Map();
+      bins.forEach((b) => { if (b && b.id) curBins.set(String(b.id), b); });
+      const binUpserts = [];
+      const binDeletes = [];
+      curBins.forEach((cur, id) => {
+        const before = baseBins.get(id);
+        const canon = canonicalBin(cur);
+        if (!before || !sameJson(canonicalBin(before), canon)) binUpserts.push(canon);
+      });
+      baseBins.forEach((before, id) => { if (!curBins.has(id)) binDeletes.push({ id, barcode: String(before.barcode || "") }); });
+      if (binUpserts.length) ops.push({ op: "upsertBins", rows: binUpserts });
+      if (binDeletes.length) ops.push({ op: "deleteBins", bins: binDeletes });
+
+      const baseCadets = new Map();
+      (base.cadets || []).forEach((c) => { if (c && c.id) baseCadets.set(String(c.id), c); });
+      const curCadets = new Map();
+      cadets.forEach((c) => { if (c && c.id) curCadets.set(String(c.id), c); });
+      const cadetUpserts = [];
+      const cadetDeletes = [];
+      curCadets.forEach((cur, id) => {
+        const before = baseCadets.get(id);
+        if (!before || !sameJson(canonicalCadet(before), canonicalCadet(cur))) cadetUpserts.push(canonicalCadet(cur));
+      });
+      baseCadets.forEach((before, id) => { if (!curCadets.has(id)) cadetDeletes.push(id); });
+      if (cadetUpserts.length) ops.push({ op: "upsertCadets", rows: cadetUpserts });
+      if (cadetDeletes.length) ops.push({ op: "deleteCadets", keys: cadetDeletes });
+
+      const baseIssued = new Map();
+      (base.issued || []).forEach((x) => { if (x && x.id) baseIssued.set(String(x.id), x); });
+      const curIssued = new Map();
+      issued.forEach((x) => { if (x && x.id) curIssued.set(String(x.id), x); });
+      const issuedUpserts = [];
+      const issuedDeletes = [];
+      curIssued.forEach((cur, id) => {
+        const before = baseIssued.get(id);
+        if (!before || !sameJson(canonicalIssued(before), canonicalIssued(cur))) issuedUpserts.push(canonicalIssued(cur));
+      });
+      baseIssued.forEach((before, id) => { if (!curIssued.has(id)) issuedDeletes.push(id); });
+      if (issuedUpserts.length) ops.push({ op: "upsertIssued", rows: issuedUpserts });
+      if (issuedDeletes.length) ops.push({ op: "deleteIssued", keys: issuedDeletes });
+
+      // Log rows removed by Undo or Clear Log go first, then new log rows are appended oldest first.
+      sheetExtraOps.forEach((extra) => { if (extra && extra.op) ops.push(extra); });
+      const baseLogIds = new Set();
+      (base.logs || []).forEach((l) => { if (l && l.id) baseLogIds.add(String(l.id)); });
+      const newLogs = logs
+        .filter((l) => l && l.id && !baseLogIds.has(String(l.id)))
+        .slice()
+        .reverse()
+        .map(canonicalLog);
+      if (newLogs.length) ops.push({ op: "appendLogs", rows: newLogs });
+      return ops;
+    }
+
+    function sheetHasPendingChanges() {
+      if (!sheetBaseReady()) return false;
+      if (sheetExtraOps.length) return true;
+      return sheetBuildOps().length > 0;
+    }
+
+    function sheetQueueExtraOp(op) {
+      if (!sheetConfigured() || !sheetBaseReady() || !op) return;
+      sheetExtraOps.push(op);
+      sheetBase.extraOps = sheetExtraOps.slice();
+      sheetSaveBase();
+      sheetPending = true;
+      updateSheetUi();
+    }
+
+    function sheetApplyData(data) {
+      if (!data || !Array.isArray(data.items) || !Array.isArray(data.bins) || !Array.isArray(data.cadets) || !Array.isArray(data.issued) || !Array.isArray(data.logs)) {
+        throw new Error("The sheet sent an unexpected reply.");
+      }
+      sheetApplying = true;
+      const now = new Date();
+      try {
+        items = data.items
+          .filter((it) => it && it.barcode && it.name)
+          .map((it) => {
+            const item = {
+              barcode: String(it.barcode).trim(),
+              aliases: Array.isArray(it.aliases) ? it.aliases.map((a) => String(a).trim()).filter(Boolean) : [],
+              name: String(it.name).trim(),
+              type: String(it.type || ""),
+              gender: String(it.gender || ""),
+              itemType: String(it.itemType || ""),
+              size: String(it.size || "").trim(),
+              location: String(it.location || "").trim(),
+              qty: Math.max(0, parseInt(it.qty, 10) || 0),
+              minQty: it.minQty === null || it.minQty === undefined || it.minQty === "" ? null : Math.max(0, parseInt(it.minQty, 10) || 0),
+              extra: it.extra && typeof it.extra === "object" ? it.extra : {}
+            };
+            migrateLegacyItem(item);
+            return item;
+          });
+        bins = data.bins
+          .filter((b) => b && (b.id || b.barcode))
+          .map((b) => {
+            const contents = {};
+            Object.keys(b.contents || {}).forEach((code) => {
+              const qty = Math.max(0, parseInt(b.contents[code], 10) || 0);
+              if (qty > 0) contents[String(code)] = qty;
+            });
+            return {
+              id: String(b.id || ("bin-" + normalizeCode(b.barcode))),
+              name: String(b.name || b.barcode || b.id),
+              barcode: String(b.barcode || b.id),
+              contents
+            };
+          });
+        cadets = data.cadets
+          .filter((c) => c && c.id && c.name)
+          .map((c) => {
+            const level = c.asLevel === null || c.asLevel === undefined || c.asLevel === "" ? NaN : parseInt(c.asLevel, 10);
+            const valid = Number.isFinite(level);
+            return {
+              id: String(c.id),
+              name: String(c.name),
+              commissionDate: String(c.commissionDate || ""),
+              asBase: valid ? level : null,
+              asYear: valid ? schoolYearStart(now) : null
+            };
+          });
+        issued = data.issued
+          .filter((x) => x && x.cadetId && x.barcode)
+          .map((x) => ({
+            id: String(x.id || newRecordId("iss")),
+            cadetId: String(x.cadetId),
+            cadetName: String(x.cadetName || ""),
+            barcode: String(x.barcode),
+            itemName: String(x.itemName || ""),
+            qty: Math.max(0, parseInt(x.qty, 10) || 0),
+            kind: x.kind === "borrowed" ? "borrowed" : "issued",
+            dueDate: String(x.dueDate || ""),
+            issuedAt: String(x.issuedAt || ""),
+            operator: String(x.operator || ""),
+            binId: x.binId ? String(x.binId) : null
+          }))
+          .filter((x) => x.qty > 0);
+        logs = data.logs
+          .filter((l) => l && l.action)
+          .map((l) => {
+            const ts = Number(l.ts) || 0;
+            return {
+              id: String(l.id || newRecordId("log")),
+              ts: ts || Date.now(),
+              time: String(l.time || "") || (ts ? new Date(ts).toLocaleString() : ""),
+              action: String(l.action),
+              code: String(l.code || ""),
+              name: String(l.name || l.item || ""),
+              item: String(l.item || l.name || ""),
+              cadet: String(l.cadet || ""),
+              delta: String(l.delta === undefined || l.delta === null ? "" : l.delta),
+              operator: String(l.operator || ""),
+              role: String(l.role || ""),
+              notes: String(l.notes || "")
+            };
+          })
+          .slice(0, 500);
+        lastUndo = null;
+        updateUndoUi();
+        saveData();
+        sheetBase = Object.assign(sheetSnapshot(), { extraOps: sheetExtraOps.slice(), lastSyncAt: Date.now() });
+        sheetSaveBase();
+        sheetLastSyncAt = sheetBase.lastSyncAt;
+        sheetPending = sheetExtraOps.length > 0;
+        sheetErrorText = "";
+      } finally {
+        sheetApplying = false;
+      }
+      // A cadet whose commission date has arrived is archived on this device and removed from the sheet by the next push.
+      runCommissioningSweep();
+      renderAll();
+      updateSheetUi();
+    }
+
+    function sheetSchedulePush(delay = 700) {
+      if (!sheetConfigured() || !sheetBaseReady() || sheetApplying) return;
+      if (sheetPushTimer) clearTimeout(sheetPushTimer);
+      sheetPushTimer = setTimeout(() => {
+        sheetPushTimer = null;
+        if (!sheetConfigured() || !sheetBaseReady()) return;
+        sheetPushNow().catch((error) => console.warn("Sheet push error:", error));
+      }, delay);
+    }
+
+    // Called by saveData() after every local change (scans, edits, imports, sweep, undo).
+    function sheetOnLocalChange() {
+      if (sheetApplying || !sheetConfigured() || !currentUser) return;
+      if (!sheetBaseReady()) return;
+      sheetPending = true;
+      updateSheetUi();
+      sheetSchedulePush(700);
+    }
+
+    async function sheetPushNow() {
+      if (!sheetConfigured() || !sheetBaseReady()) return { ok: false, error: "The sheet is not connected." };
+      if (sheetPushInFlightRef) {
+        try { await sheetPushInFlightRef; } catch (error) { /* the first call reports errors */ }
+        if (sheetPushInFlightRef) return { ok: false, busy: true };
+        if (!sheetConfigured() || !sheetBaseReady()) return { ok: false, error: "The sheet is not connected." };
+      }
+      const ops = sheetBuildOps();
+      if (!ops.length) { sheetPending = false; updateSheetUi(); return { ok: true, empty: true }; }
+      const cfg = { url: sheetConfig.url, token: sheetConfig.token };
+      const sentSnapshot = sheetSnapshot();
+      const sentExtraCount = sheetExtraOps.length;
+      let run;
+      run = (async () => {
+        try {
+          const res = await sheetPostFor(cfg, { action: "apply", ops });
+          if (!res || res.ok !== true) throw new Error((res && res.error) || "The sheet did not accept the update.");
+          if (!sheetConfigured() || sheetConfig.url !== cfg.url || sheetConfig.token !== cfg.token) {
+            return { ok: false, error: "Sheet settings changed while saving." };
+          }
+          sheetBase = Object.assign(sentSnapshot, { extraOps: sheetExtraOps.slice(sentExtraCount), lastSyncAt: Date.now() });
+          sheetExtraOps = sheetBase.extraOps.slice();
+          sheetLastSyncAt = sheetBase.lastSyncAt;
+          sheetErrorText = "";
+          sheetSaveBase();
+          const warnings = res.data && Array.isArray(res.data.warnings) ? res.data.warnings : [];
+          if (warnings.length) showSheetStatus("Saved to the sheet, with notes: " + warnings.join(" "), "err");
+          sheetPending = sheetHasPendingChanges();
+          return { ok: true, warnings };
+        } catch (error) {
+          const message = error && error.message ? error.message : String(error);
+          sheetErrorText = message;
+          sheetPending = true;
+          showSheetStatus("Sheet update failed: " + message, "err");
+          return { ok: false, error: message };
+        } finally {
+          if (sheetPushInFlightRef === run) sheetPushInFlightRef = null;
+          updateSheetUi();
+        }
+      })();
+      sheetPushInFlightRef = run;
+      updateSheetUi();
+      const result = await run;
+      if (result && result.ok && sheetConfigured() && sheetBaseReady() && sheetHasPendingChanges()) sheetSchedulePush(80);
+      return result;
+    }
+
+    async function sheetPullNow(opts = {}) {
+      if (!sheetConfigured()) return { ok: false, error: "The sheet is not connected." };
+      if (sheetPullInFlight) return { ok: false, busy: true };
+      if (sheetBaseReady() && (sheetPending || sheetHasPendingChanges())) {
+        const pushed = await sheetPushNow();
+        if (!pushed.ok && !pushed.empty) return pushed;
+      }
+      const cfg = { url: sheetConfig.url, token: sheetConfig.token };
+      sheetPullInFlight = true;
+      updateSheetUi();
+      try {
+        const stateBefore = sheetTablesJson();
+        const res = await sheetGetFor(cfg, "getAll");
+        if (!res || res.ok !== true) throw new Error((res && res.error) || "The sheet did not send its data.");
+        if (!sheetConfigured() || sheetConfig.url !== cfg.url || sheetConfig.token !== cfg.token) {
+          return { ok: false, error: "Sheet settings changed while loading." };
+        }
+        if (sheetTablesJson() !== stateBefore) {
+          // A local change landed while the sheet data was loading. Keep it: push it first, then load again.
+          sheetSchedulePush(80);
+          if (opts.manual) showToast("A local change came in while loading. Syncing that change first — press Sync Now again for sheet edits.", "err");
+          return { ok: false, busy: true };
+        }
+        sheetApplyData(res.data);
+        sheetErrorText = "";
+        const warnings = res.data && res.data.meta && Array.isArray(res.data.meta.warnings) ? res.data.meta.warnings : [];
+        if (warnings.length) {
+          showSheetStatus("Loaded from the sheet, with notes: " + warnings.join(" "), "err");
+        } else if (opts.manual || opts.notice) {
+          showSheetStatus(`Loaded from the Google Sheet: ${items.length} items, ${bins.length} bins, ${cadets.length} cadets, ${issued.length} checked-out lines, ${logs.length} log rows.`, "ok");
+        }
+        if (opts.manual) showToast("Loaded the latest data from the sheet.");
+        return { ok: true };
+      } catch (error) {
+        const message = error && error.message ? error.message : String(error);
+        sheetErrorText = message;
+        showSheetStatus("Sheet load failed: " + message, "err");
+        if (opts.manual) showToast("Could not load from the sheet. " + escapeHtml(message), "err");
+        return { ok: false, error: message };
+      } finally {
+        sheetPullInFlight = false;
+        updateSheetUi();
+      }
+    }
+
+    async function sheetSyncNow(opts = {}) {
+      if (!sheetConfigured()) {
+        if (opts.manual) showSheetStatus("Enter the Web App URL and shared secret word, then press Connect.", "err");
+        return { ok: false };
+      }
+      if (sheetPullInFlight || sheetPushInFlightRef) {
+        if (sheetPushInFlightRef) {
+          try { await sheetPushInFlightRef; } catch (error) { /* reported by that call */ }
+        }
+        if (sheetPullInFlight || sheetPushInFlightRef) {
+          if (opts.manual) showToast("A sync is already running.");
+          return { ok: false, busy: true };
+        }
+      }
+      if (!sheetConfigured()) return { ok: false };
+      if (sheetBaseReady() && (sheetPending || sheetHasPendingChanges())) {
+        const pushed = await sheetPushNow();
+        if (!pushed.ok && !pushed.empty) {
+          if (opts.manual) showToast("Sheet update failed. " + escapeHtml(pushed.error || ""), "err");
+          return pushed;
+        }
+      }
+      return sheetPullNow({ manual: opts.manual, notice: opts.notice });
+    }
+
+    function sheetAfterLogin() {
+      if (!sheetConfigured() || !currentUser) return;
+      updateSheetUi();
+      sheetSyncNow({ notice: true }).catch((error) => console.warn("Sheet sync after login failed:", error));
+    }
+
+    async function sheetConnectFromUi() {
+      if (!can("manageUsers")) { showSheetStatus("Only an Admin can connect the sheet.", "err"); return; }
+      if (sheetConnecting) return;
+      const url = normalizeSheetUrl(document.getElementById("sheetUrlInput")?.value || "");
+      const token = String(document.getElementById("sheetTokenInput")?.value || "").trim();
+      if (!url) { showSheetStatus("Enter the Web App URL that ends in /exec. It must start with https://.", "err"); return; }
+      if (!token) { showSheetStatus("Enter the shared secret word. It must match SHARED_TOKEN in Code.gs.", "err"); return; }
+      const old = sheetConfig;
+      if (old && old.url === url && old.token === token && sheetBaseReady()) {
+        showSheetStatus("Already connected. Syncing now…", "ok");
+        await sheetSyncNow({ manual: true });
+        return;
+      }
+      sheetConnecting = true;
+      updateSheetUi();
+      showSheetStatus("Testing the connection…", "ok");
+      try {
+        const cfg = { url, token };
+        const ping = await sheetGetFor(cfg, "ping");
+        if (!ping || ping.ok !== true) throw new Error((ping && ping.error) || "The Web App did not accept the connection.");
+        const hasLocal = items.length || bins.length || cadets.length || issued.length || logs.length;
+        if (hasLocal || sheetBaseReady()) {
+          const ok = confirm("Connect to this sheet and load its data? Items, bins, cadets, checked-out gear, and logs on this device will be replaced by the sheet's data. Download a backup first from Backup & Restore if you need the local copy.");
+          if (!ok) { showSheetStatus("Connection cancelled. Nothing changed.", "err"); return; }
+        }
+        const all = await sheetGetFor(cfg, "getAll");
+        if (!all || all.ok !== true) throw new Error((all && all.error) || "Could not load data from the sheet.");
+        sheetConfig = { url, token };
+        try { localStorage.setItem(STORAGE_SHEET, JSON.stringify(sheetConfig)); } catch (error) { console.warn("Sheet settings could not be saved:", error); }
+        sheetExtraOps = [];
+        sheetPending = false;
+        sheetErrorText = "";
+        sheetApplying = false;
+        sheetConnecting = false;
+        sheetApplyData(all.data);
+        const meta = all.data && all.data.meta ? all.data.meta : {};
+        const notes = Array.isArray(meta.warnings) ? meta.warnings : [];
+        showSheetStatus(`Connected to "${meta.title || "Google Sheet"}". Loaded ${items.length} items, ${bins.length} bins, ${cadets.length} cadets, ${issued.length} checked-out lines, ${logs.length} log rows.` + (notes.length ? " Notes: " + notes.join(" ") : ""), notes.length ? "err" : "ok");
+        showToast("Connected to the Google Sheet.");
+      } catch (error) {
+        const message = error && error.message ? error.message : String(error);
+        showSheetStatus("Connection failed: " + message, "err");
+        showToast("Could not connect to the sheet.", "err");
+      } finally {
+        sheetConnecting = false;
+        updateSheetUi();
+      }
+    }
+
+    function sheetDisconnect() {
+      if (!can("manageUsers")) { showSheetStatus("Only an Admin can change sheet settings.", "err"); return; }
+      if (!sheetConfigured()) { showSheetStatus("The sheet is not connected.", "err"); return; }
+      if (!confirm("Disconnect from the Google Sheet? The sheet and its data stay as they are. This device keeps its current data and stops syncing.")) return;
+      sheetConfig = null;
+      try { localStorage.removeItem(STORAGE_SHEET); localStorage.removeItem(STORAGE_SHEET_BASE); } catch (error) { console.warn("Sheet settings could not be cleared:", error); }
+      sheetBase = null;
+      sheetExtraOps = [];
+      sheetErrorText = "";
+      sheetPending = false;
+      sheetLastSyncAt = 0;
+      if (sheetPushTimer) { clearTimeout(sheetPushTimer); sheetPushTimer = null; }
+      const urlInput = document.getElementById("sheetUrlInput");
+      const tokenInput = document.getElementById("sheetTokenInput");
+      if (urlInput) urlInput.value = "";
+      if (tokenInput) tokenInput.value = "";
+      showSheetStatus("Disconnected. This device is now local-only.", "ok");
+      updateSheetUi();
+      showToast("Google Sheet disconnected.");
+    }
+
+    function updateSheetUi() {
+      const chip = document.getElementById("sheetChip");
+      const pill = document.getElementById("sheetStatusPill");
+      const note = document.getElementById("sheetLastSync");
+      const connected = sheetConfigured();
+      const busy = !!sheetPullInFlight || !!sheetPushInFlightRef || sheetConnecting;
+      if (chip) {
+        if (!connected) {
+          chip.style.display = "none";
+        } else {
+          chip.style.display = "";
+          let text = "Sheet: Synced";
+          let cls = "user-chip sheet-chip";
+          if (busy) {
+            text = "Sheet: Syncing…";
+          } else if (sheetErrorText) {
+            text = "Sheet: Not synced";
+            cls += " sheet-chip-err";
+          } else if (sheetPending) {
+            text = "Sheet: Waiting to sync";
+            cls += " sheet-chip-warn";
+          }
+          chip.textContent = text;
+          chip.className = cls;
+          chip.title = (sheetErrorText ? sheetErrorText + " — " : "") + "Click to sync with the Google Sheet now.";
+        }
+      }
+      if (pill) pill.textContent = connected ? (busy ? "Syncing" : sheetErrorText ? "Error" : sheetPending ? "Pending" : "On") : "Off";
+      if (note) {
+        if (!connected) {
+          note.textContent = "Not connected. The app works on this device only.";
+        } else {
+          const when = sheetLastSyncAt ? new Date(sheetLastSyncAt).toLocaleString() : "not yet";
+          note.textContent = `Last sync: ${when}${sheetErrorText ? " · Last error: " + sheetErrorText : sheetPending ? " · Changes waiting to sync" : ""}`;
+        }
+      }
+    }
+
+    function loadSheetConfigIntoUi() {
+      const urlInput = document.getElementById("sheetUrlInput");
+      const tokenInput = document.getElementById("sheetTokenInput");
+      if (urlInput) urlInput.value = sheetConfig ? sheetConfig.url : "";
+      if (tokenInput) tokenInput.value = sheetConfig ? sheetConfig.token : "";
+    }
+
+    document.getElementById("sheetChip")?.addEventListener("click", () => {
+      if (!currentUser || !sheetConfigured()) return;
+      sheetSyncNow({ manual: true });
+    });
+    document.getElementById("sheetSaveBtn")?.addEventListener("click", sheetConnectFromUi);
+    document.getElementById("sheetSyncNowBtn")?.addEventListener("click", () => {
+      if (!can("manageUsers")) { showSheetStatus("Only an Admin can use the sheet controls.", "err"); return; }
+      if (!sheetConfigured()) { showSheetStatus("Enter the Web App URL and shared secret word, then press Connect.", "err"); return; }
+      sheetSyncNow({ manual: true });
+    });
+    document.getElementById("sheetDisconnectBtn")?.addEventListener("click", sheetDisconnect);
+
+    document.getElementById("scanCadetSelect")?.addEventListener("change", (e) => {
+      if (scanMode !== "OUT") return;
+      if (checkoutCart.lines.length && e.target.value !== checkoutCart.cadetId) {
+        const owner = cadets.find((c) => c.id === checkoutCart.cadetId);
+        const next = cadets.find((c) => c.id === e.target.value);
+        if (!confirm(`This cart has items for ${owner ? owner.name : "another cadet"}. Clear the cart and switch${next ? " to " + next.name : ""}?`)) {
+          e.target.value = checkoutCart.cadetId;
+          return;
+        }
+        checkoutCart = { cadetId: "", lines: [] };
+        saveCart();
+        setStatus("Cart cleared. No stock changed.", "ok");
+      }
+      renderCart();
+    });
+
+    document.getElementById("cartCheckoutBtn")?.addEventListener("click", () => { cartCheckout(); });
+    document.getElementById("cartClearBtn")?.addEventListener("click", () => {
+      if (!checkoutCart.lines.length) return;
+      if (!confirm("Clear all items from the check-out cart? No stock changes.")) return;
+      checkoutCart = { cadetId: "", lines: [] };
+      saveCart();
+      renderCart();
+      setStatus("Cart cleared. No stock changed.", "ok");
+    });
+    document.getElementById("checkoutCart")?.addEventListener("click", (e) => {
+      const btn = e.target instanceof Element ? e.target.closest("[data-cart-remove]") : null;
+      if (!btn) return;
+      const code = btn.getAttribute("data-cart-remove") || "";
+      const line = checkoutCart.lines.find((l) => normalizeCode(l.barcode) === normalizeCode(code));
+      if (!line) return;
+      checkoutCart.lines = checkoutCart.lines.filter((l) => l !== line);
+      if (!checkoutCart.lines.length) checkoutCart.cadetId = "";
+      saveCart();
+      renderCart();
+      const item = items.find((i) => i.barcode === line.barcode);
+      setStatus(`Removed ${escapeHtml(item ? displayName(item) : line.barcode)} from the cart. No stock changed.`, "ok");
+    });
+
+    // Auto sync: push changes first, then pull sheet edits (for example a stock count changed by hand in the sheet).
+    setInterval(() => {
+      if (!sheetConfigured() || !currentUser || document.hidden) return;
+      if (sheetPullInFlight || sheetPushInFlightRef || sheetConnecting || sheetPushTimer) return;
+      if (!sheetBaseReady()) return;
+      if (sheetPending || sheetHasPendingChanges()) { sheetPushNow(); return; }
+      sheetPullNow({ silent: true });
+    }, 60 * 1000);
+    window.addEventListener("online", () => {
+      if (!sheetConfigured() || !currentUser || !sheetBaseReady()) return;
+      if (sheetPullInFlight || sheetPushInFlightRef || sheetConnecting) return;
+      sheetSyncNow({ manual: false });
+    });
+
     // Init
+    loadSheetConfigIntoUi();
+    sheetPending = sheetConfigured() && sheetBaseReady() && sheetHasPendingChanges();
+    updateSheetUi();
     if (purgeExpiredArchive()) saveData();
     runCommissioningSweep();
     renderInventory();
@@ -5692,6 +6664,7 @@
     renderCadets();
     renderBins();
     renderArchive();
+    renderCart();
     generateBarcode();
     initAuth();
   </script>

@@ -275,6 +275,18 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
 
 **Note:** `Other` remains available for items that do not fit the three uniform types. The chart has no leaf for USSF patches; those are counted under `Patches`.
 
+**Soft and hard rank filters for the blues (December 21, 2026):**
+
+- **User request:** Update the filtering so that it accounts for soft and hard ranks for the blues.
+- Two new item categories: **Soft Ranks** (shoulder rank worn on the blues shirt) and **Hard Ranks** (metal rank worn on the service coat or lightweight blue jacket).
+- Item category filter now has 26 chips. `Ranks` matches all ranks (soft, hard, and plain `Ranks` items). `Soft Ranks` matches only soft ranks. `Hard Ranks` matches only hard ranks. Both also match `Accoutrements` under Dress.
+- `autoItemType` reads the item name: `soft`, `slide-on`, or `blues` -> `Soft Ranks`; `hard`, `metal`, `pin-on`, `shoulder board`, or `service` -> `Hard Ranks`; other ranks -> `Ranks`. OCP rank items stay `Ranks`.
+- `autoType` puts soft and hard rank items under `Dress` even when the name has no "blues" word.
+- Add/Edit Item has `Soft Ranks` and `Hard Ranks` options. Manual overrides are saved and pushed to the sheet like other item fields.
+- The `See all` / `Show less` button count is now read from the filter chips.
+
+**Check status:** JavaScript syntax passes. Browser tests passed for the new rank filters, auto-detection, Ranks parent matching, and no console errors.
+
 ### L. Scanner speed and ease-of-use upgrades
 
 **User request:** Optimize the barcode scanner so barcodes are very easy to scan.
@@ -378,6 +390,22 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
 **Still not built (needs the user):** shared online database and real server-side login. Static GitHub Pages cannot run PHP/MySQL. The user needs to choose a host (for example Supabase or a PHP+MySQL web host) and provide the project URL and keys before this can be wired.
 
 **Check status:** JavaScript and service worker syntax pass. Browser tests passed for password change, low-stock pill/filter, shipment quantity with bin auto-create, undo for shipment and check-out, borrowed due date, overdue list, print sheet content, check-in, transfer, stock check and all three fixes, item edit bin sync, delete guards, admin archive and expiry purge, LRS commission guard in form and CSV import, date range filter, full backup file contents, restore through the file input, and offline reload through the service worker. Desktop and mobile layouts were checked with screenshots. Real camera scanning and a real iPhone print/install flow were not tested in this environment.
+
+### Q. Two-way Google Sheet sync and check-out cart
+
+**User request:** Connect a Google Sheet as a two-way database. The sheet format is the master and must not be destroyed. Det 842 has about 300 people and low daily transactions. Change check-out so the user selects a cadet, scans items into a cart, and presses Check Out All; the sheet updates only then.
+
+**Implemented in `index.html` and `google-sheet/` (December 21, 2026):**
+
+- **Apps Script backend (`google-sheet/Code.gs`):** Bound to the spreadsheet. `doGet` serves `ping` and `getAll`; `doPost {action:"apply", ops}` applies a validated batch under `LockService`. Ops: `upsertItems`, `deleteItems`, `upsertBins` (replaces one bin's rows), `deleteBins`, `upsertCadets`, `deleteCadets`, `upsertIssued`, `deleteIssued`, `appendLogs` (dedupes on Log ID), `deleteLogs`, `clearLogs`. Token check uses `SHARED_TOKEN` (must be changed from `CHANGE_ME`). POST uses `Content-Type: text/plain` JSON to avoid a CORS preflight.
+- **Header-driven, format safe:** Readers find each field by the row 1 header name (aliases for Item Master style sheets, including an `Available`/`Avalible` qty fallback). Writes touch only mapped columns; headers, column order, formatting, extra columns, and formulas are kept. Formula cells in mapped columns are skipped and reported as warnings. Rows are cleared with `clearContent()` and formulas restored; rows are never deleted. Menu **Barcode Ops → Create starter tabs** creates only missing tabs. Sheet time zone is used for timestamps. Rows with blank IDs get stable fallback IDs and are filled on write.
+- **Two-way sync in the app:** A persisted base snapshot (`barcodeOps_sheet_base_v1`) of the last synced tables is compared with current data. `saveData()` queues a debounced (700 ms) push of only the changed rows. Pulls run on sign-in, every 60 s, on `online`, and on the header **Sheet** button or Admin **Sync Now**. A pull is skipped while local changes are pending. The sheet is treated as truth on pull. Log deletions go through extra ops (`deleteLogs` on undo, `clearLogs` on Clear Log). Users and the archive stay local. Restore Backup is blocked while connected. Logs stay capped at 500 in the app; the sheet keeps all rows. Config lives in `barcodeOps_sheet_v1` (Admin-only inputs). The header chip shows Synced, Waiting to sync, Not synced, or Syncing, and retries the push on click. A failed push keeps the change locally and sets the pending flag.
+- **Check-out cart:** In OUT mode, scans call `addItemToCart()` and collect lines in `checkoutCart` (saved at `barcodeOps_cart_v1`). Stock, bins, issued records, logs, and the sheet do not change during scanning. The cart panel shows the cadet, lines, unit count, Remove buttons, Clear Cart, and Check Out All. Stock and bin limits are checked on each scan and again before checkout. Changing the cadet with a non-empty cart asks to clear it. **Check Out All** calls `cartCheckout()`, which checks every line, takes stock, adds issued rows with IDs (`iss-…`), writes ISSUE/BORROW log rows with IDs (`log-…`), clears the cart, then pushes immediately and shows “Google Sheet updated.” or a retry message. Sign-out clears the cart. IN mode check-in is unchanged and pushes through the normal diff.
+- **Docs:** `google-sheet/README.md` has setup steps, the deploy update steps, the sheet format, sync behavior, limits, and the security note that the token is stored in each browser.
+
+**Still needs the user:** Create the sheet, paste `Code.gs`, set `SHARED_TOKEN`, deploy the Web App (Execute as: Me; Access: Anyone), copy the `/exec` URL, then connect in Admin → Google Sheet Sync.
+
+**Check status:** `Code.gs` and the inline app script pass `node --check`. Backend tests passed against a local fake Apps Script runtime (30 tests: token, header-driven reads with shuffled and extra columns, Item Master qty fallback, upserts and deletes for all tables, formula protection, blank-ID matching, retry idempotence, batch validation, starter tabs). Browser tests against a local mock Web App passed for connect and initial pull, cart add/accumulate/remove/clear/shortage/cadet-change confirm, Check Out All (one POST, sheet rows for Items, Bins, Issued, Logs; formulas and extra columns intact; cart cleared), sheet edit to app pull (new item, new cadet, changed qty), check-in, undo, shipment debounce push, LOOKUP regression, add/delete item push (`upsertItems` append and `deleteItems` clear), and failed push with “Sheet: Not synced” then retry via the header chip. Desktop and 390 px mobile screenshots of the cart and Admin card were checked. A real Google Apps Script deployment was not tested.
 
 ---
 
