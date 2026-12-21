@@ -417,6 +417,29 @@ The app must avoid decrementing stock twice. If an `OUT` / `ISSUE` transaction a
 
 **Check status:** `Code.gs` ran against a local fake Apps Script runtime loaded with the real workbook data (24 checks passed): `getAll` picked `Sheet1` and returned all 33 items with extras, warnings empty; pushes updated and appended rows on `Sheet1` only and kept the headers and extra columns; deletes cleared `Sheet1` rows; `Items` was not touched; starter tabs skipped `Items` when `Sheet1` has items; tie and excluded-tab rules passed. Inline app script passes `node --check`. A real Apps Script redeploy was not tested here because only the user can deploy it.
 
+**Fix: hard rank rows were skipped because of repeated barcodes (December 21, 2026):**
+
+- **User report:** "the hard ranks i added to the sheet is not going to the site or filtering check whats up". By then the user had moved all items into the `Items` tab and removed `Sheet1`. The `Items` tab has 49 rows: rows 27-34 (ITM-026 to ITM-033) Soft Ranks Female, rows 35-42 (ITM-034 to ITM-041) Soft Ranks Male, and rows 43-50 Hard Ranks that repeated barcodes ITM-034 to ITM-041. `readItems_` skips a row whose barcode is already used on an earlier row, so the 8 hard rank rows never loaded (41 items loaded, one warning). Barcode is the item key used for scanning and checkouts, so two items cannot share it.
+- **Backend (`google-sheet/Code.gs`):** the duplicate-barcode warning now names the skipped barcodes and sheet row numbers (up to 12) and tells the user to give every item its own barcode.
+- **App (`index.html`):** a manual sync that has warnings now shows the first warning in a red toast, so skipped rows are visible right away.
+- **Docs:** `google-sheet/README.md` has a note on duplicate barcodes.
+- **Sheet fix (user):** change the barcodes in `Items` rows 43-50 to unique values, for example ITM-042 to ITM-049. Then press the Sheet button. No code change is needed for the items to load.
+- **Check status:** `Code.gs` ran against the current `Items` tab data (13 checks passed): current sheet loads 41 items and warns `8 Items row(s) were skipped ... ITM-034 (row 43), ..., ITM-041 (row 50)`; with rows 43-50 given test barcodes ITM-042 to ITM-049 it loads 49 items with no warnings and the 8 hard ranks come in as Type Dress and Item Type Hard Ranks; a push on ITM-042 updated row 43 and left row 35 (ITM-034, male soft rank) alone. `Code.gs` and the inline app script pass syntax checks. The real Apps Script deploy and live site were not tested here.
+
+**Feature: one item can have more than one uniform (December 21, 2026):**
+
+- **User request:** "can i assign dress and ocp to one item" then "yes change and push".
+- **App (`index.html`):** the `Type` value can hold one or more uniforms, comma-separated in chart order, for example `Dress, OCP`. New helpers: `matchUniforms` finds uniform words in text, `uniformListFromText` turns text into a list (unknown text becomes `Other`, empty stays empty), `normalizeTypeValue` returns the comma-separated text, `itemUniforms` uses the stored value or else `autoTypes` (replaces `autoType`), and `primaryUniform` picks the main uniform (priority `OCP`, `PT`, `Dress`, `Other`). `itemTags` returns `types` (array) and `type` (text for show). `migrateLegacyItem` normalizes any non-empty `type`.
+- **Filter:** an item matches the Uniform filter when any of its uniforms is selected. An item with `Dress, OCP` shows under `Dress`, under `OCP`, and once under both. Stock, bins, checkouts, and the sheet row stay one record.
+- **Auto item category:** `autoItemType` uses the main uniform, so single-uniform items classify as before. A rank item is plain `Ranks` only when it is OCP-only; adding `Dress` lets the soft/hard rank name rules apply.
+- **Parent categories:** `itemCategories` checks every uniform in the list, so `Dress, OCP` gets the parent matches (Accoutrements, Patches, CWG) of both uniforms.
+- **Product cards:** one Uniform pill shows for each uniform.
+- **Add/Edit Item:** the Uniform drop-down is now four checkboxes: `Dress`, `OCP`, `PT`, `Other`. Check one or more. Leave all empty to get the uniform from the name. Opening a saved item checks its saved uniforms.
+- **Sheet sync:** the `Type` cell holds the same comma-separated text (for example `Dress, OCP`). No `Code.gs` change is needed; the script copies the cell text. Sheet pulls normalize the text to chart order. CSV export and import use the same `type` column.
+- **Docs:** `google-sheet/README.md` has a "Uniforms" note.
+
+**Check status:** Inline app script passes `node --check`. Logic checks passed for parsing ("OCP, Dress" -> "Dress, OCP", "Blues" -> "Dress", unknown -> "Other", empty -> ""), multi-uniform filter matching, parent categories for each uniform, rank category rules, and unchanged auto-detection for the 50 rows of the current `Items` tab. The live Apps Script and live sheet were not tested here.
+
 ---
 
 ## 3. App Versions / Work Described During the Project

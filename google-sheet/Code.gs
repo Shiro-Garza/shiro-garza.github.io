@@ -581,6 +581,7 @@ function readItems_(ss, warnings, itemSheet) {
 
   const out = [];
   const seen = {};
+  const dupRows = [];
   let noBarcode = 0;
   let noName = 0;
   let dup = 0;
@@ -590,7 +591,11 @@ function readItems_(ss, warnings, itemSheet) {
     if (!barcode && !name) continue;
     if (!barcode) { noBarcode++; continue; }
     if (!name) { noName++; continue; }
-    if (seen[barcode]) { dup++; continue; }
+    if (seen[barcode]) {
+      dup++;
+      if (dupRows.length < 12) dupRows.push(barcode + " (row " + (r + 2) + ")");
+      continue;
+    }
     seen[barcode] = true;
     const aliasesText = cols.aliases >= 0 ? textAt_(t, r, cols.aliases) : "";
     const aliases = aliasesText ? aliasesText.split(/[;|,\n]/).map(function (s) { return s.trim(); }).filter(function (s) { return !!s; }) : [];
@@ -616,7 +621,9 @@ function readItems_(ss, warnings, itemSheet) {
   if (cols.qty < 0) warnings.push('The "Items" tab has no Qty column, so every item loaded with quantity 0.');
   if (noBarcode) warnings.push(noBarcode + " Items row(s) had no barcode and were skipped.");
   if (noName) warnings.push(noName + " Items row(s) had no name and were skipped.");
-  if (dup) warnings.push(dup + " Items row(s) repeated a barcode and were skipped.");
+  if (dup) {
+    warnings.push(dup + " Items row(s) were skipped because the barcode is already used on an earlier row: " + dupRows.join(", ") + (dup > dupRows.length ? ", and " + (dup - dupRows.length) + " more" : "") + ". Give every item its own barcode, then sync again.");
+  }
   return out;
 }
 

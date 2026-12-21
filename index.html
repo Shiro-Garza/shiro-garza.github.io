@@ -1043,6 +1043,9 @@
     input::placeholder { color: #8a94a6; }
     .field { margin-bottom: 0.8rem; }
     .field label { font-weight: 600; color: var(--text); font-size: 0.8rem; margin-bottom: 0.3rem; }
+    .uniform-checks { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; }
+    .field label.uniform-check { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; font-weight: 600; font-size: 0.85rem; color: var(--text); cursor: pointer; }
+    .field label.uniform-check input { width: auto; margin: 0; }
     .small-note { font-size: 0.79rem; line-height: 1.55; color: var(--muted); }
     .pill {
       display: inline-flex;
@@ -1862,14 +1865,14 @@
           <input id="fSize" type="text" placeholder="e.g., MEDIUM REGULAR" />
         </div>
         <div class="field">
-          <label for="fType">Uniform (optional)</label>
-          <select id="fType">
-            <option value="">Auto from name</option>
-            <option value="Dress">Dress</option>
-            <option value="OCP">OCP</option>
-            <option value="PT">PT</option>
-            <option value="Other">Other</option>
-          </select>
+          <label id="fTypeLabel">Uniform (optional)</label>
+          <div id="fTypeGroup" class="uniform-checks" role="group" aria-labelledby="fTypeLabel">
+            <label class="uniform-check"><input type="checkbox" name="fType" value="Dress" /> Dress</label>
+            <label class="uniform-check"><input type="checkbox" name="fType" value="OCP" /> OCP</label>
+            <label class="uniform-check"><input type="checkbox" name="fType" value="PT" /> PT</label>
+            <label class="uniform-check"><input type="checkbox" name="fType" value="Other" /> Other</label>
+          </div>
+          <p class="small-note" style="margin:0.3rem 0 0;">Check one or more uniforms. Leave all empty to get the uniform from the name.</p>
         </div>
         <div class="field">
           <label for="fItemType">Item category (optional)</label>
@@ -2196,13 +2199,42 @@
     let inventoryFilters = { type: new Set(), gender: new Set(), item: new Set(), size: emptySizeState(), lowOnly: false };
     let cadetFilters = { level: new Set() };
 
-    // Free-text uniform/category value -> type ("" when empty).
-    function normalizeTypeValue(value) {
+    // Uniforms named in a text value, in chart order: "Dress, OCP" -> ["Dress", "OCP"].
+    function matchUniforms(text) {
+      const v = String(text ?? "");
+      const rules = {
+        Dress: /blues?|dress|mess|service/i,
+        OCP: /ocp/i,
+        PT: /\bpt\b|physical/i,
+        Other: /\bother\b/i
+      };
+      return UNIFORM_TYPES.filter((t) => rules[t].test(v));
+    }
+
+    // Free-text uniform value -> list ([] when empty). Unknown text becomes ["Other"].
+    function uniformListFromText(value) {
       const v = String(value ?? "").trim();
-      if (!v) return "";
-      if (/ocp/i.test(v)) return "OCP";
-      if (/\bpt\b|physical/i.test(v)) return "PT";
-      if (/blues?|dress|mess|service/i.test(v)) return "Dress";
+      if (!v) return [];
+      const found = matchUniforms(v);
+      return found.length ? found : ["Other"];
+    }
+
+    // Stored type value: one or more uniforms, comma-separated in chart order: "Dress, OCP" ("" when empty).
+    function normalizeTypeValue(value) {
+      return uniformListFromText(value).join(", ");
+    }
+
+    // Uniforms for an item: the stored value when set, otherwise detected from the category/name.
+    function itemUniforms(item) {
+      const list = uniformListFromText(item.type);
+      return list.length ? list : autoTypes(item);
+    }
+
+    // Main uniform used for auto item categories (same priority as before: OCP, PT, Dress, Other).
+    function primaryUniform(types) {
+      for (const t of ["OCP", "PT", "Dress", "Other"]) {
+        if (types.includes(t)) return t;
+      }
       return "Other";
     }
 
@@ -2220,18 +2252,19 @@
       return hit ? String(hit[1] ?? "") : "";
     }
 
-    function autoType(item) {
-      const cat = categoryValue(item);
-      if (/ocp/i.test(cat)) return "OCP";
-      if (/\bpt\b|physical/i.test(cat)) return "PT";
-      if (/blues?|dress|mess|service/i.test(cat)) return "Dress";
+    // Uniforms detected from the item category or name. A name can match more than one (for example "OCP/Dress Belt").
+    function autoTypes(item) {
+      const catHits = matchUniforms(categoryValue(item)).filter((t) => t !== "Other");
+      if (catHits.length) return catHits;
       const name = String(item.name || "");
-      if (/\bocp\b/i.test(name)) return "OCP";
-      if (/\b(pt|100 club)\b/i.test(name)) return "PT";
-      if (/dress|blues?|necktie|\btie\b|flight cap|oxford|service/i.test(name)) return "Dress";
+      const hits = [];
+      if (/\bocp\b/i.test(name)) hits.push("OCP");
+      if (/\b(pt|100 club)\b/i.test(name)) hits.push("PT");
+      if (/dress|blues?|necktie|\btie\b|flight cap|oxford|service/i.test(name)) hits.push("Dress");
       // Soft and hard ranks are for the blues. Keep them under Dress when the name has no "blues" word.
-      if (/rank|insignia|chevron/i.test(name) && /\bsoft\b|\bhard\b|\bmetal(lic)?\b|slide[\s-]*on|pin[\s-]*on|shoulder\s*board/i.test(name)) return "Dress";
-      return "Other";
+      if (/rank|insignia|chevron/i.test(name) && /\bsoft\b|\bhard\b|\bmetal(lic)?\b|slide[\s-]*on|pin[\s-]*on|shoulder\s*board/i.test(name)) hits.push("Dress");
+      const list = UNIFORM_TYPES.filter((t) => hits.includes(t));
+      return list.length ? list : ["Other"];
     }
 
     function autoGender(item) {
@@ -2244,12 +2277,14 @@
     // Item category from the uniform chart, detected from the item name.
     function autoItemType(item) {
       const name = String(item.name || "").toLowerCase();
-      const type = UNIFORM_TYPES.includes(item.type) ? item.type : autoType(item);
+      const types = itemUniforms(item);
+      const type = primaryUniform(types);
+      const ocpOnly = types.length === 1 && types[0] === "OCP";
       // Rank names win over garment words, so "Rank, Service Coat" or "Blues Shirt Rank" is a rank item.
       if (/rank|insignia|chevron/.test(name)) {
         // Blues ranks: soft = shoulder rank on the blues shirt; hard = metal rank on the service coat or blue jacket.
         // OCP rank items stay plain "Ranks".
-        if (type !== "OCP") {
+        if (!ocpOnly) {
           const soft = /\bsoft\b|slide[\s-]*on|\bblues?\b/.test(name);
           const hard = /\bhard\b|\bmetal(lic)?\b|pin[\s-]*on|shoulder\s*board|\bservice\b/.test(name);
           if (soft && !hard) return "Soft Ranks";
@@ -2286,7 +2321,8 @@
 
     // Categories an item matches: its own category plus parent nodes from the chart.
     // This lets one chip (for example CWG) match items from Dress, OCP, and PT.
-    function itemCategories(type, itemType) {
+    // An item with more than one uniform matches the parent categories of each uniform.
+    function itemCategories(types, itemType) {
       const cats = new Set();
       if (!itemType) return cats;
       cats.add(itemType);
@@ -2295,26 +2331,27 @@
       const dressAccoutrements = ["Socks", "Ranks", "Soft Ranks", "Hard Ranks", "Shoes", "Flight Cap", "CWG", "Tie"];
       const ocpAccoutrements = ["Socks", "Boots", "PC", "CWG", "Tie", "Patches", "Name tape", "US Flag", "USAF tape", "ROTC patch", "Ranks"];
       const patchLeaves = ["Name tape", "US Flag", "USAF tape", "ROTC patch", "Ranks"];
-      if (type === "Dress" && dressAccoutrements.includes(itemType)) cats.add("Accoutrements");
-      if (type === "OCP") {
+      const list = Array.isArray(types) ? types : uniformListFromText(types);
+      if (list.includes("Dress") && dressAccoutrements.includes(itemType)) cats.add("Accoutrements");
+      if (list.includes("OCP")) {
         if (ocpAccoutrements.includes(itemType)) cats.add("Accoutrements");
         if (patchLeaves.includes(itemType)) cats.add("Patches");
       }
-      if (type === "PT") {
-        if (itemType === "Jacket" || itemType === "Pants") cats.add("CWG");
-      }
+      if (list.includes("PT") && (itemType === "Jacket" || itemType === "Pants")) cats.add("CWG");
       return cats;
     }
 
     // Computed tags for display, search and filtering: explicit value first, otherwise auto-detected.
+    // types lists every uniform the item belongs to; type is the same list as text ("Dress, OCP").
     function itemTags(item) {
-      const type = UNIFORM_TYPES.includes(item.type) ? item.type : autoType(item);
+      const types = itemUniforms(item);
       const itemType = ITEM_TYPES.includes(item.itemType) ? item.itemType : autoItemType(item);
       return {
-        type,
+        type: types.join(", "),
+        types,
         gender: GENDERS.includes(item.gender) ? item.gender : autoGender(item),
         itemType,
-        categories: itemCategories(type, itemType)
+        categories: itemCategories(types, itemType)
       };
     }
 
@@ -2323,7 +2360,7 @@
       if (GENDERS.includes(item.type)) {
         if (!GENDERS.includes(item.gender)) item.gender = item.type;
         item.type = "";
-      } else if (item.type && !UNIFORM_TYPES.includes(item.type)) {
+      } else if (item.type) {
         item.type = normalizeTypeValue(item.type);
       }
       if (item.gender && !GENDERS.includes(item.gender)) item.gender = normalizeGenderValue(item.gender);
@@ -2438,7 +2475,7 @@
     function matchesInventoryFilters(item, sizeDims) {
       const tags = itemTags(item);
       if (inventoryFilters.lowOnly && !isLowStock(item)) return false;
-      if (inventoryFilters.type.size && !inventoryFilters.type.has(tags.type)) return false;
+      if (inventoryFilters.type.size && !tags.types.some((t) => inventoryFilters.type.has(t))) return false;
       if (inventoryFilters.gender.size && !inventoryFilters.gender.has(tags.gender)) return false;
       if (inventoryFilters.item.size && ![...tags.categories].some((c) => inventoryFilters.item.has(c))) return false;
       const activeDims = SIZE_DIMENSIONS.filter((d) => {
@@ -3279,7 +3316,7 @@
         item.barcode,
         ...(item.aliases || []),
         item.name,
-        tags.type,
+        ...tags.types,
         tags.gender,
         tags.itemType,
         ...Array.from(tags.categories),
@@ -3379,7 +3416,7 @@
         <div class="catalog-card">
           <div class="inv-tags">
             <span class="pill ${inStock ? (lowStock ? "pill-low" : "pill-in") : "pill-out"}">${inStock ? (lowStock ? "LOW STOCK" : "IN STOCK") : "OUT OF STOCK"}</span>
-            <span class="pill">${escapeHtml(tags.type)}</span>
+            ${tags.types.map((t) => `<span class="pill">${escapeHtml(t)}</span>`).join("")}
             ${tags.itemType ? `<span class="pill">${escapeHtml(tags.itemType)}</span>` : ""}
             ${tags.gender ? `<span class="pill">${escapeHtml(tags.gender)}</span>` : ""}
           </div>
@@ -3563,7 +3600,10 @@
       document.getElementById("fLocation").value = item ? (item.location || "") : "";
       document.getElementById("fQty").value = item ? item.qty : 1;
       document.getElementById("fMinQty").value = item && item.minQty !== null && item.minQty !== undefined && item.minQty !== "" ? item.minQty : "";
-      document.getElementById("fType").value = item && UNIFORM_TYPES.includes(item.type) ? item.type : "";
+      const typeList = item ? uniformListFromText(item.type) : [];
+      document.querySelectorAll('#fTypeGroup input[name="fType"]').forEach((cb) => {
+        cb.checked = typeList.includes(cb.value);
+      });
       document.getElementById("fItemType").value = item && ITEM_TYPES.includes(item.itemType) ? item.itemType : "";
       document.getElementById("fGender").value = item && GENDERS.includes(item.gender) ? item.gender : "";
       modal.classList.add("open");
@@ -5284,7 +5324,10 @@
       const qty = Math.max(0, parseInt(document.getElementById("fQty").value, 10) || 0);
       const minRaw = document.getElementById("fMinQty").value.trim();
       const minQty = minRaw === "" ? null : Math.max(0, parseInt(minRaw, 10) || 0);
-      const type = normalizeTypeValue(document.getElementById("fType").value);
+      const type = Array.from(document.querySelectorAll('#fTypeGroup input[name="fType"]:checked'))
+        .map((cb) => cb.value)
+        .filter((v) => UNIFORM_TYPES.includes(v))
+        .join(", ");
       const itemTypeValue = document.getElementById("fItemType").value;
       const itemType = ITEM_TYPES.includes(itemTypeValue) ? itemTypeValue : "";
       const gender = normalizeGenderValue(document.getElementById("fGender").value);
@@ -6430,7 +6473,10 @@
         } else if (opts.manual || opts.notice) {
           showSheetStatus(`Loaded from the Google Sheet${tabNote}: ${items.length} items, ${bins.length} bins, ${cadets.length} cadets, ${issued.length} checked-out lines, ${logs.length} log rows.`, "ok");
         }
-        if (opts.manual) showToast("Loaded the latest data from the sheet.");
+        if (opts.manual) {
+          if (warnings.length) showToast("Loaded from the sheet, with notes: " + escapeHtml(warnings[0]), "err");
+          else showToast("Loaded the latest data from the sheet.");
+        }
         return { ok: true };
       } catch (error) {
         const message = error && error.message ? error.message : String(error);

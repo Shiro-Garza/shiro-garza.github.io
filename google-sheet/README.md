@@ -102,6 +102,10 @@ Standard starter headers:
 
 Details:
 
+- **One row per barcode.** Two item rows cannot share a barcode. The script keeps the first row and skips the later rows. The sync message names the skipped rows and barcodes, for example: `8 Items row(s) were skipped because the barcode is already used on an earlier row: ITM-034 (row 43), ...`. Give every item its own barcode, then sync again.
+
+- **Uniforms.** The `Type` column holds the uniform: `Dress`, `OCP`, `PT`, or `Other`. One item can have more than one uniform. Write them with commas, for example `Dress, OCP`. The item then shows under each of those filters and keeps one stock count. Leave the cell blank to let the app get the uniform from the item name.
+
 - **Items.** Qty is the on-hand count. The script also reads an existing `Available` (or `Avalible`) column if the sheet has no Qty header, as in the Item Master format. `Aliases` holds extra barcodes, separated by commas or new lines. A column named `Uniform` or `Category` counts as `Type`; `Item Name` or `Description` counts as `Name`. A tab in the Item Master format works as the items tab: `Item ID` counts as `Barcode`, `Item Name` as `Name`, and `Avalible` as `Qty`. Other headers (Notes, Total Owned, Currently Out, Avalible (raw), etc.) are left alone and kept in the app as extra fields.
 - **Bins.** One row per bin/item pair. `Bin ID` is the app's bin ID (for example `bin-shelf-a1`). When the app updates a bin, it rewrites the rows for that bin with the current items.
 - **Cadets.** `AS Level` can be `AS 200` style or plain `200`; the script writes the same style that is already in the column.
